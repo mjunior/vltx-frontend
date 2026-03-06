@@ -24,7 +24,7 @@ export class NavbarComponent {
   readonly categories = input<NavCategoryLink[]>([]);
   readonly profileLabel = input('Entrar');
   readonly isAuthenticated = this.userState.isAuthenticated;
-  readonly accountRoute = computed(() => (this.isAuthenticated() ? '/dashboard/profile' : '/login'));
+  readonly accountRoute = computed(() => (this.isAuthenticated() ? '/dashboard/home' : '/login'));
   readonly accountLabel = computed(() => (this.isAuthenticated() ? 'Profile' : this.profileLabel()));
   readonly logoutSubmitting = signal(false);
 

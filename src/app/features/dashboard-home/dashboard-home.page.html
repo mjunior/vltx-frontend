@@ -1,23 +1,59 @@
-<section class="border border-border bg-deep p-6 md:p-8">
-  <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Dashboard</p>
-  <h1 class="mt-3 font-['Bebas_Neue'] text-5xl tracking-[0.08em] text-white md:text-6xl">Area Interna</h1>
-  <p class="mt-4 max-w-2xl text-sm leading-7 text-text-secondary md:text-base">
-    Esta e a estrutura base do dashboard. Todas as rotas abaixo de <span class="font-mono text-text-primary">/dashboard</span>
-    usam o layout interno sem barra de categorias e sem busca.
-  </p>
+<section class="relative overflow-hidden border border-border bg-deep p-5 md:p-8">
+  <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(124,58,237,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(124,58,237,0.08)_1px,transparent_1px)] bg-[size:56px_56px] opacity-35"></div>
+  <div class="pointer-events-none absolute -right-24 -top-28 h-64 w-64 rounded-full bg-purple/15 blur-3xl"></div>
 
-  <div class="mt-6 flex flex-wrap gap-3">
-    <a
-      routerLink="/dashboard/overview"
-      class="border border-border bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-text-secondary transition hover:border-purple hover:text-accent"
-    >
-      Ir para overview
-    </a>
-    <a
-      routerLink="/"
-      class="border border-border bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-text-secondary transition hover:border-purple hover:text-accent"
-    >
-      Voltar para home
-    </a>
+  <div class="relative">
+    <header>
+      <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Painel de controle</p>
+      <h1 class="mt-2 font-['Bebas_Neue'] text-5xl tracking-[0.09em] text-white md:text-6xl">Dashboard</h1>
+    </header>
+
+    <div class="mt-6 grid gap-4 lg:grid-cols-4">
+      @for (metric of metrics; track metric.label) {
+        <article class="border border-border bg-panel p-6">
+          <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">{{ metric.label }}</p>
+          <p class="mt-2 font-['Bebas_Neue'] text-5xl leading-none tracking-[0.04em] text-white">{{ metric.value }}</p>
+          <p
+            class="mt-3 text-sm"
+            [class.text-emerald-400]="metric.deltaTone === 'positive'"
+            [class.text-red-bright]="metric.deltaTone === 'warning'"
+            [class.text-text-muted]="metric.deltaTone === 'muted'"
+          >
+            {{ metric.delta }}
+          </p>
+        </article>
+      }
+    </div>
+
+    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      @for (shortcut of shortcuts; track shortcut.label) {
+        <a
+          [routerLink]="shortcut.route"
+          class="group border bg-panel p-7 transition"
+          [class.border-border]="shortcut.tone === 'default'"
+          [class.hover:border-purple]="shortcut.tone !== 'danger'"
+          [class.hover:shadow-[0_0_0_1px_rgba(124,58,237,0.6)_inset]]="shortcut.tone !== 'danger'"
+          [class.border-purple]="shortcut.tone === 'highlight'"
+          [class.border-red/40]="shortcut.tone === 'danger'"
+          [class.hover:border-red]="shortcut.tone === 'danger'"
+          [attr.aria-label]="'Abrir ' + shortcut.label"
+        >
+          <span
+            class="inline-flex h-10 w-10 items-center justify-center border font-mono text-xs uppercase tracking-[0.12em]"
+            [class.border-purple/40]="shortcut.tone !== 'danger'"
+            [class.bg-purple/15]="shortcut.tone !== 'danger'"
+            [class.text-accent]="shortcut.tone !== 'danger'"
+            [class.border-red/40]="shortcut.tone === 'danger'"
+            [class.bg-red/10]="shortcut.tone === 'danger'"
+            [class.text-red-bright]="shortcut.tone === 'danger'"
+          >
+            {{ shortcut.badge }}
+          </span>
+
+          <h2 class="mt-5 font-['Bebas_Neue'] text-4xl leading-none tracking-[0.05em] text-white">{{ shortcut.label }}</h2>
+          <p class="mt-2 text-sm text-text-muted transition group-hover:text-text-secondary">{{ shortcut.description }}</p>
+        </a>
+      }
+    </div>
   </div>
 </section>

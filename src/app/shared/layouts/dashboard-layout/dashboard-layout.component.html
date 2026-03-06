@@ -25,9 +25,25 @@
         }
       </nav>
     </div>
+
+    @if (showDashboardMenu()) {
+      <div class="border-t border-border/80">
+        <nav class="mx-auto flex w-full max-w-[1440px] flex-wrap gap-2 px-4 py-2 md:px-6" aria-label="Navegacao do dashboard">
+          @for (item of dashboardMenuItems; track item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="border-purple text-accent bg-purple/10"
+              class="border border-border bg-surface px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent"
+            >
+              {{ item.label }}
+            </a>
+          }
+        </nav>
+      </div>
+    }
   </header>
 
-  <main class="px-4 pb-8 pt-[96px] md:px-6 md:pt-[104px]">
+  <main class="px-4 pb-8 md:px-6" [style.padding-top.px]="showDashboardMenu() ? 146 : 104">
     <div class="mx-auto w-full max-w-[1440px]">
       <router-outlet />
     </div>

@@ -1,13 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthSessionService } from '../../../core/auth/auth-session.service';
 import { UserStateService } from '../../../core/state/user-state.service';
 
+interface DashboardMenuItem {
+  label: string;
+  route: string;
+}
+
 @Component({
   selector: 'app-dashboard-layout',
   standalone: true,
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './dashboard-layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -20,6 +25,32 @@ export class DashboardLayoutComponent {
   readonly accountRoute = computed(() => (this.isAuthenticated() ? '/dashboard/profile' : '/login'));
   readonly accountLabel = computed(() => (this.isAuthenticated() ? 'Profile' : 'Login'));
   readonly logoutSubmitting = signal(false);
+  readonly dashboardMenuItems: DashboardMenuItem[] = [
+    { label: 'Home', route: '/dashboard/home' },
+    { label: 'Produtos', route: '/dashboard/products' },
+    { label: 'Compras', route: '/dashboard/orders' },
+    { label: 'Carteira', route: '/dashboard/wallet' },
+    { label: 'Perfil', route: '/dashboard/profile' },
+    { label: 'Relatorios', route: '/dashboard/reports' },
+    { label: 'Configuracoes', route: '/dashboard/settings' }
+  ];
+  readonly showDashboardMenu = computed(() => {
+    const normalizedUrl = this.normalizeUrl(this.router.url);
+    const isDashboardLanding =
+      normalizedUrl === '/dashboard' ||
+      normalizedUrl === '/dashboards' ||
+      normalizedUrl === '/dashboard/home' ||
+      normalizedUrl === '/dashboards/home';
+
+    if (isDashboardLanding) {
+      return false;
+    }
+
+    return (
+      (normalizedUrl.startsWith('/dashboard/') && normalizedUrl !== '/dashboard') ||
+      (normalizedUrl.startsWith('/dashboards/') && normalizedUrl !== '/dashboards')
+    );
+  });
 
   onLogout(): void {
     if (this.logoutSubmitting()) {
@@ -33,5 +64,11 @@ export class DashboardLayoutComponent {
       .subscribe(() => {
         void this.router.navigateByUrl('/login');
       });
+  }
+
+  private normalizeUrl(url: string): string {
+    const withoutQuery = url.split('?')[0] || '';
+    const trimmed = withoutQuery.replace(/\/+$/, '');
+    return trimmed || '/';
   }
 }
