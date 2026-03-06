@@ -1,0 +1,56 @@
+<main class="min-h-screen bg-void text-text-primary">
+  <div class="mx-auto w-full max-w-7xl space-y-12 px-6 py-10 md:px-10">
+    <header class="rounded-2xl border border-border bg-hero-gradient p-8 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+      <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">Design System</p>
+      <h1 class="mt-3 font-['Bebas_Neue'] text-5xl leading-[0.9] tracking-[0.05em] md:text-7xl">
+        VLTX UI Foundation
+      </h1>
+      <p class="mt-4 max-w-2xl text-base text-text-secondary">
+        Biblioteca visual baseada no template-expectativa para acelerar construção de páginas com consistência.
+      </p>
+    </header>
+
+    <section class="space-y-4">
+      <h2 class="font-['Bebas_Neue'] text-4xl tracking-[0.05em] text-accent">Tipografia</h2>
+      <div class="rounded-xl border border-border bg-panel p-6">
+        <h1 class="font-['Bebas_Neue'] text-5xl leading-[0.9] tracking-[0.04em]">H1 - Título principal</h1>
+        <h2 class="mt-4 font-['Bebas_Neue'] text-4xl leading-[0.95] tracking-[0.04em]">H2 - Título de seção</h2>
+        <h3 class="mt-4 text-2xl font-semibold tracking-wide">H3 - Subtítulo de bloco</h3>
+        <p class="mt-4 max-w-3xl text-base leading-7 text-text-secondary">
+          P - Texto base para descrições. Mantém contraste equilibrado com o fundo escuro e segue a paleta do template.
+        </p>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="font-['Bebas_Neue'] text-4xl tracking-[0.05em] text-accent">Botões</h2>
+      <div class="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-panel p-6">
+        <app-ds-button label="Primário" variant="primary" />
+        <app-ds-button label="Secundário" variant="secondary" />
+        <app-ds-button label="Ghost" variant="ghost" />
+        <app-ds-button label="Danger" variant="danger" />
+        <app-ds-button label="Grande" variant="primary" size="lg" />
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="font-['Bebas_Neue'] text-4xl tracking-[0.05em] text-accent">Cards</h2>
+      <div class="grid gap-4 md:grid-cols-3">
+        @for (card of featureCards(); track trackFeatureCard($index, card)) {
+          <app-ds-card [eyebrow]="card.eyebrow" [title]="card.title" [description]="card.description">
+            <app-ds-button label="Ver detalhes" variant="ghost" size="sm" />
+          </app-ds-card>
+        }
+      </div>
+    </section>
+
+    <section class="space-y-4 pb-8">
+      <h2 class="font-['Bebas_Neue'] text-4xl tracking-[0.05em] text-accent">Product Cards</h2>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        @for (product of products(); track trackProduct($index, product)) {
+          <app-ds-product-card [product]="product" />
+        }
+      </div>
+    </section>
+  </div>
+</main>

@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens principais extraidos de template-expectativa.html */
+:root {
+  --void: #050508;
+  --abyss: #0a0a12;
+  --deep: #0f0f1a;
+  --surface: #141420;
+  --panel: #1a1a2e;
+  --border: #ffffff12;
+  --purple: #7c3aed;
+  --purple-bright: #9d5cf6;
+  --purple-glow: #a855f7;
+  --red: #dc2626;
+  --red-bright: #ef4444;
+  --red-neon: #ff3333;
+  --accent: #c084fc;
+  --text-primary: #f0f0f8;
+  --text-secondary: #9090b0;
+  --text-muted: #505068;
+}
+
+body {
+  background-color: var(--void);
+  color: var(--text-primary);
+}

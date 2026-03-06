@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<!--
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                        VLTX MARKET — ESTRUTURA GERAL                        ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  Arquivo único SPA (Single Page Application) sem framework                  ║
+║                                                                              ║
+║  SEÇÕES PRINCIPAIS:                                                          ║
+║  [1] <head>          — Meta, fontes (Google Fonts), Tailwind CDN, CSS vars  ║
+║  [2] #auth-screen    — Tela de login/cadastro (visível antes do app)        ║
+║  [3] #app            — Wrapper do app completo (ocultado até login)         ║
+║      ├─ .navbar       — Barra de navegação fixa (topo)                      ║
+║      ├─ #page-home    — Home: hero, flash sale, categorias, produtos        ║
+║      ├─ #page-dashboard — Painel do usuário (admin/vendedor/comprador)      ║
+║      ├─ #page-sell    — Formulário de cadastro de produto (vendedor)        ║
+║      ├─ #page-orders  — Histórico de compras (comprador)                    ║
+║      ├─ #page-wallet  — Carteira interna (saldo, extrato, depósito)         ║
+║      └─ #page-profile — Edição de perfil do usuário                        ║
+║  [4] #productModal   — Modal de detalhe de produto (overlay global)        ║
+║  [5] #cartSidebar    — Carrinho lateral deslizante (overlay global)         ║
+║  [6] <script>        — Toda a lógica JS: auth, navegação, carrinho, etc.   ║
+║                                                                              ║
+║  PAPÉIS SUPORTADOS:  Comprador | Vendedor | Ambos                           ║
+║  DEPENDÊNCIAS:       Tailwind CDN · Google Fonts (Rajdhani, Space Mono,     ║
+║                      Bebas Neue)                                             ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+-->
+<html lang="pt-BR">
+<head>
+<!-- ═══════════════════════════════════════════════════
+     [1] HEAD — Meta, Dependências Externas e Estilos
+     • Tailwind CDN  → classes utilitárias (tw-*)
+     • Google Fonts  → Rajdhani (corpo), Space Mono (mono/labels), Bebas Neue (títulos)
+     • <style>       → variáveis CSS, componentes customizados e animações
+     ═══════════════════════════════════════════════════ -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLTX Market — O Mercado das Sombras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+/* ──────────────────────────────────────────────────────
+   CSS [A] — Design Tokens / Variáveis Globais
+   Paleta: void (fundo), panel/surface (cards), purple+red (marca)
+   Uso: var(--purple), var(--accent), var(--text-primary) etc.
+────────────────────────────────────────────────────── */
+  :root {
+    --void: #050508;
+    --abyss: #0a0a12;
+    --deep: #0f0f1a;
+    --surface: #141420;
+    --panel: #1a1a2e;
+    --border: #ffffff12;
+    --purple: #7c3aed;
+    --purple-bright: #9d5cf6;
+    --purple-glow: #a855f7;
+    --red: #dc2626;
+    --red-bright: #ef4444;
+    --red-neon: #ff3333;
+    --accent: #c084fc;
+    --text-primary: #f0f0f8;
+    --text-secondary: #9090b0;
+    --text-muted: #505068;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--void);
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+/* ──────────────────────────────────────────────────────
+   CSS [B] — Efeitos de Textura Global
+   Noise overlay + grid de fundo aplicados no body via pseudo-elementos
+────────────────────────────────────────────────────── */
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.3;
+  }
+
+  /* GRID BACKGROUND */
+  .grid-bg {
+    background-image: 
+      linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* GLOW EFFECTS */
+  .glow-purple { box-shadow: 0 0 20px rgba(124,58,237,0.4), 0 0 60px rgba(124,58,237,0.1); }
+  .glow-red { box-shadow: 0 0 20px rgba(220,38,38,0.4), 0 0 60px rgba(220,38,38,0.1); }
+  .text-glow-purple { text-shadow: 0 0 20px rgba(168,85,247,0.8); }
+  .text-glow-red { text-shadow: 0 0 20px rgba(255,51,51,0.8); }
+
+/* ──────────────────────────────────────────────────────
+   CSS [C] — Navbar
+   Barra fixa no topo: logo, busca, wallet, carrinho, menu do usuário
+────────────────────────────────────────────────────── */
+  /* NAVBAR */
+  .navbar {
+    background: rgba(5,5,8,0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+  }
+
+  .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 4px;
+    font-size: 28px;
+    background: linear-gradient(135deg, #a855f7, #dc2626);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .search-bar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    transition: all 0.3s;
+  }
+  .search-bar:focus {
+    outline: none;
+    border-color: var(--purple);
+    box-shadow: 0 0 0 2px rgba(124,58,237,0.2), 0 0 15px rgba(124,58,237,0.15);
+  }
+  .search-bar::placeholder { color: var(--text-muted); }
+
+  .btn-search {
+    background: linear-gradient(135deg, var(--purple), var(--red));
+    transition: all 0.3s;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+  }
+  .btn-search:hover { opacity: 0.85; transform: scale(0.98); }
+
+  .nav-link {
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    text-decoration: none;
+  }
+  .nav-link:hover { color: var(--accent); }
+
+/* ──────────────────────────────────────────────────────
+   CSS [D] — Hero Banner (Home)
+   Seção de destaque com gradiente radial, título grande e cards laterais
+────────────────────────────────────────────────────── */
+  /* HERO BANNER */
+  .hero-banner {
+    background: linear-gradient(135deg, #0a0014 0%, #14001e 30%, #1a000a 70%, #0a0008 100%);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-banner::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -20%;
+    width: 60%;
+    height: 200%;
+    background: radial-gradient(ellipse, rgba(124,58,237,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-banner::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 50%;
+    height: 200%;
+    background: radial-gradient(ellipse, rgba(220,38,38,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    background: linear-gradient(135deg, rgba(124,58,237,0.3), rgba(220,38,38,0.3));
+    border: 1px solid rgba(168,85,247,0.4);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    padding: 4px 12px;
+    display: inline-block;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 8vw, 96px);
+    line-height: 0.92;
+    letter-spacing: 2px;
+  }
+
+  .hero-title .accent-red { color: var(--red-neon); text-shadow: 0 0 30px rgba(255,51,51,0.5); }
+  .hero-title .accent-purple { color: var(--purple-glow); text-shadow: 0 0 30px rgba(168,85,247,0.5); }
+
+  /* CATEGORY CHIPS */
+  .category-chip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: all 0.25s;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-family: 'Space Mono', monospace;
+  }
+  .category-chip:hover, .category-chip.active {
+    background: rgba(124,58,237,0.2);
+    border-color: var(--purple);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(124,58,237,0.2);
+  }
+
+  /* PRODUCT CARD */
+  .product-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    position: relative;
+    overflow: hidden;
+  }
+  .product-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(124,58,237,0.05), rgba(220,38,38,0.03));
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .product-card:hover {
+    border-color: rgba(124,58,237,0.5);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 20px rgba(124,58,237,0.15);
+  }
+  .product-card:hover::before { opacity: 1; }
+
+  .product-img-wrap {
+    background: var(--surface);
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 56px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .badge-hot {
+    position: absolute;
+    top: 10px; left: 10px;
+    background: var(--red);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    font-weight: 700;
+  }
+
+  .badge-new {
+    position: absolute;
+    top: 10px; left: 10px;
+    background: var(--purple);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    font-weight: 700;
+  }
+
+  .product-price {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .product-price-old {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: line-through;
+  }
+
+  .discount-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--red-bright);
+    font-weight: 700;
+  }
+
+  .btn-add-cart {
+    background: linear-gradient(135deg, rgba(124,58,237,0.9), rgba(109,40,217,0.9));
+    border: 1px solid rgba(168,85,247,0.3);
+    color: white;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 10px 16px;
+    width: 100%;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-transform: uppercase;
+  }
+  .btn-add-cart:hover {
+    background: linear-gradient(135deg, var(--purple-glow), var(--purple));
+    box-shadow: 0 0 15px rgba(124,58,237,0.4);
+  }
+
+/* ──────────────────────────────────────────────────────
+   CSS [E] — Modal de Detalhe de Produto (#productModal)
+   Overlay de tela cheia com painel centralizado; abre ao clicar num card
+────────────────────────────────────────────────────── */
+  /* PRODUCT DETAIL MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal-panel {
+    background: var(--deep);
+    border: 1px solid rgba(124,58,237,0.3);
+    max-width: 900px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    transform: translateY(20px) scale(0.98);
+    transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    box-shadow: 0 40px 100px rgba(0,0,0,0.8), 0 0 40px rgba(124,58,237,0.15);
+  }
+  .modal-overlay.open .modal-panel {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-panel::-webkit-scrollbar { width: 4px; }
+  .modal-panel::-webkit-scrollbar-track { background: var(--abyss); }
+  .modal-panel::-webkit-scrollbar-thumb { background: var(--purple); }
+
+/* ──────────────────────────────────────────────────────
+   CSS [F] — Carrinho Lateral (#cartSidebar)
+   Painel deslizante pela direita com itens, totais e checkout
+────────────────────────────────────────────────────── */
+  /* CART SIDEBAR */
+  .cart-sidebar {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 380px;
+    background: var(--deep);
+    border-left: 1px solid var(--border);
+    z-index: 3000;
+    transform: translateX(100%);
+    transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    display: flex;
+    flex-direction: column;
+  }
+  .cart-sidebar.open { transform: translateX(0); box-shadow: -20px 0 60px rgba(0,0,0,0.6); }
+
+/* ──────────────────────────────────────────────────────
+   CSS [G] — Dropdown do Usuário (.user-dropdown)
+   Menu suspenso com links para dashboard, pedidos, perfil, logout etc.
+────────────────────────────────────────────────────── */
+  /* USER MENU DROPDOWN */
+  .user-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 220px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition: all 0.2s;
+  }
+  .user-dropdown.open {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateY(0);
+  }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-bottom: 1px solid var(--border);
+  }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:hover {
+    background: rgba(124,58,237,0.1);
+    color: var(--accent);
+  }
+
+/* ──────────────────────────────────────────────────────
+   CSS [H] — Tipografia de Seção (.section-label / .section-title)
+   Labels monospace em caps + títulos Bebas Neue; usados em todas as pages
+────────────────────────────────────────────────────── */
+  /* SECTION HEADER */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--purple-glow);
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  /* DIVIDER */
+  .divider-gradient {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--purple), var(--red), transparent);
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--void); }
+  ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 3px; }
+
+/* ──────────────────────────────────────────────────────
+   CSS [K] — Animações e Keyframes
+   fadeUp (cards), pulse-red (live dot), authIn (tela de login)
+────────────────────────────────────────────────────── */
+  /* ANIMATIONS */
+  @keyframes authIn { from { opacity:0; transform:translateY(24px) scale(.97); } to { opacity:1; transform:none; } }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse-red {
+    0%, 100% { box-shadow: 0 0 10px rgba(220,38,38,0.4); }
+    50% { box-shadow: 0 0 25px rgba(220,38,38,0.7), 0 0 50px rgba(220,38,38,0.2); }
+  }
+  @keyframes scanline {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(100vh); }
+  }
+
+  .animate-fade-up { animation: fadeUp 0.5s ease forwards; }
+
+/* ──────────────────────────────────────────────────────
+   CSS [L] — Tela de Autenticação (#auth-screen)
+   Cobre 100% da tela antes do login; some com fade após autenticar.
+   Subcomponentes: .auth-left (branding), .auth-right (forms),
+   .auth-tab, .auth-input, .auth-role-btn, barra de força de senha
+────────────────────────────────────────────────────── */
+  /* ===== AUTH SCREEN ===== */
+  #auth-screen {
+    position: fixed; inset: 0; z-index: 9000;
+    background: var(--void);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  #auth-screen::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 55% 65% at 15% 50%, rgba(124,58,237,.14) 0%, transparent 70%),
+                radial-gradient(ellipse 45% 55% at 85% 50%, rgba(220,38,38,.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .auth-wrap {
+    display: grid; grid-template-columns: 1fr 1fr;
+    max-width: 880px; width: 100%;
+    border: 1px solid rgba(124,58,237,.25);
+    box-shadow: 0 40px 100px rgba(0,0,0,.95), 0 0 60px rgba(124,58,237,.1);
+    position: relative; z-index: 1;
+    animation: authIn .5s cubic-bezier(.25,.46,.45,.94) forwards;
+  }
+  @keyframes authIn { from { opacity:0; transform:translateY(24px) scale(.97); } to { opacity:1; transform:none; } }
+
+  .auth-left {
+    background: linear-gradient(160deg, #0e0018 0%, #180028 40%, #200010 70%, #0e000e 100%);
+    padding: 48px 36px; display: flex; flex-direction: column; justify-content: space-between;
+    position: relative; overflow: hidden; min-height: 540px;
+  }
+  .auth-left::before { content:''; position:absolute; top:-30%; left:-20%; width:80%; height:80%; background:radial-gradient(circle, rgba(124,58,237,.2) 0%, transparent 70%); pointer-events:none; }
+  .auth-left::after  { content:''; position:absolute; bottom:-20%; right:-20%; width:60%; height:60%; background:radial-gradient(circle, rgba(220,38,38,.12) 0%, transparent 70%); pointer-events:none; }
+
+  .auth-right {
+    background: var(--deep);
+    padding: 44px 36px; display: flex; flex-direction: column; justify-content: center;
+  }
+  .auth-tab-row { display: flex; margin-bottom: 28px; border-bottom: 1px solid var(--border); }
+  .auth-tab {
+    flex: 1; padding: 12px; text-align: center; cursor: pointer;
+    font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted);
+    border-bottom: 2px solid transparent; transition: all .25s;
+  }
+  .auth-tab.active { color: var(--accent); border-bottom-color: var(--purple); }
+  .auth-form { display: none; flex-direction: column; gap: 14px; }
+  .auth-form.active { display: flex; }
+  .auth-field { display: flex; flex-direction: column; gap: 6px; }
+  .auth-label { font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 2.5px; color: var(--text-muted); text-transform: uppercase; }
+  .auth-input {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-primary);
+    padding: 11px 14px; font-size: 14px; outline: none; transition: all .2s; width: 100%; font-family: 'Rajdhani', sans-serif;
+  }
+  .auth-input:focus { border-color: var(--purple); box-shadow: 0 0 0 2px rgba(124,58,237,.15); }
+  .auth-input::placeholder { color: var(--text-muted); }
+  .auth-input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .auth-pass-wrap { position: relative; }
+  .auth-pass-wrap .auth-input { padding-right: 42px; }
+  .auth-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 15px; padding: 4px; transition: color .2s; }
+  .auth-eye:hover { color: var(--accent); }
+  .auth-role-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .auth-role-btn {
+    background: var(--surface); border: 1px solid var(--border); padding: 11px 6px;
+    text-align: center; cursor: pointer; transition: all .2s; font-size: 11px;
+    color: var(--text-secondary); font-weight: 600; letter-spacing: .5px;
+  }
+  .auth-role-btn.active { background: rgba(124,58,237,.15); border-color: var(--purple); color: var(--accent); }
+  .auth-role-btn:hover:not(.active) { background: var(--panel); border-color: rgba(124,58,237,.3); }
+  .auth-btn {
+    background: linear-gradient(135deg, var(--purple), #5b21b6); color: #fff;
+    font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    padding: 14px; border: none; cursor: pointer; transition: all .25s; margin-top: 4px; position: relative; overflow: hidden;
+  }
+  .auth-btn:hover { box-shadow: 0 0 24px rgba(124,58,237,.55); transform: translateY(-1px); }
+  .auth-divider { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 10px; letter-spacing: 1px; font-family: 'Space Mono', monospace; }
+  .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .auth-social { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .social-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary);
+    padding: 10px; font-size: 11px; font-weight: 700; letter-spacing: 1px; cursor: pointer;
+    transition: all .2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: 'Space Mono', monospace;
+  }
+  .social-btn:hover { border-color: var(--purple); color: var(--accent); }
+  .auth-switch { text-align: center; font-size: 12px; color: var(--text-muted); }
+  .auth-switch a { color: var(--accent); cursor: pointer; font-weight: 700; }
+  .auth-switch a:hover { text-decoration: underline; }
+  .auth-err { font-size: 12px; color: var(--red-bright); display: none; padding: 10px 14px; background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.2); font-family: 'Space Mono', monospace; }
+  .auth-err.show { display: block; }
+  .auth-check { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; color: var(--text-secondary); }
+  .auth-check input { margin-top: 2px; accent-color: var(--purple); }
+  .auth-check a { color: var(--accent); }
+  .auth-forgot { text-align: right; margin-top: -6px; }
+  .auth-forgot a { font-size: 10px; color: var(--text-muted); cursor: pointer; letter-spacing: 1px; font-family: 'Space Mono', monospace; }
+  .auth-forgot a:hover { color: var(--accent); }
+  .auth-feat { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-secondary); }
+  .auth-feat-icon { width: 32px; height: 32px; background: rgba(124,58,237,.14); border: 1px solid rgba(124,58,237,.24); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  @media (max-width: 640px) {
+    .auth-wrap { grid-template-columns: 1fr; }
+    .auth-left { display: none; }
+  }
+
+  .live-dot {
+    width: 8px; height: 8px;
+    background: var(--red-neon);
+    border-radius: 50%;
+    animation: pulse-red 2s infinite;
+    display: inline-block;
+  }
+
+/* ──────────────────────────────────────────────────────
+   CSS [I] — Carteira (#page-wallet / .wallet-card)
+   Card premium com gradiente escuro e glow roxo para saldo e extrato
+────────────────────────────────────────────────────── */
+  /* WALLET SECTION */
+  .wallet-card {
+    background: linear-gradient(135deg, #1a0030 0%, #200010 50%, #1a0020 100%);
+    border: 1px solid rgba(168,85,247,0.3);
+    position: relative;
+    overflow: hidden;
+  }
+  .wallet-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* STARS/RATINGS */
+  .star-fill { color: #f59e0b; }
+  .star-empty { color: var(--text-muted); }
+
+  /* TAG */
+  .tag {
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.25);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    display: inline-block;
+  }
+
+/* ──────────────────────────────────────────────────────
+   CSS [J] — Toast de Notificação (#toast)
+   Mensagem flutuante no rodapé; aparece via JS com classe .show
+────────────────────────────────────────────────────── */
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--panel);
+    border: 1px solid var(--purple);
+    padding: 12px 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 15px rgba(124,58,237,0.3);
+    z-index: 9000;
+    opacity: 0;
+    transition: all 0.3s;
+    color: var(--accent);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* BTN PRIMARY */
+  .btn-primary {
+    background: linear-gradient(135deg, var(--purple), #5b21b6);
+    color: white;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.25s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, var(--purple-glow), var(--purple));
+    box-shadow: 0 0 20px rgba(124,58,237,0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, var(--red), #9b1c1c);
+    color: white;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.25s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-danger:hover {
+    background: linear-gradient(135deg, var(--red-neon), var(--red));
+    box-shadow: 0 0 20px rgba(220,38,38,0.5);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 12px 24px;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .btn-ghost:hover { border-color: var(--purple); color: var(--accent); }
+
+  /* QTY COUNTER */
+  .qty-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 18px;
+    font-family: 'Space Mono', monospace;
+  }
+  .qty-btn:hover { border-color: var(--purple); background: rgba(124,58,237,0.1); }
+
+  /* FLASH SALE BAR */
+  .flash-bar {
+    background: linear-gradient(90deg, #1a0000, #2d0010, #1a0000);
+    border-top: 1px solid rgba(220,38,38,0.3);
+    border-bottom: 1px solid rgba(220,38,38,0.3);
+    overflow: hidden;
+  }
+
+  /* RELATED PRODUCTS SCROLL */
+  .scroll-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scroll-row::-webkit-scrollbar { display: none; }
+
+  /* INPUT DARK */
+  .input-dark {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .input-dark:focus { border-color: var(--purple); }
+  .input-dark::placeholder { color: var(--text-muted); }
+
+  /* OVERLAY CLOSE */
+  .cart-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 2999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .cart-overlay.open { opacity: 1; pointer-events: all; }
+</style>
+</head>
+<body class="grid-bg">
+<!-- ═══════════════════════════════════════════════════════════════════
+     [2] AUTH SCREEN — #auth-screen
+     ───────────────────────────────────────────────────────────────────
+     Responsabilidade: Tela de acesso que cobre todo o viewport.
+     Fica visível até que doLogin() ou doRegister() sejam executados.
+     Após autenticação chama enterApp() que:
+       1. Faz fade-out desta div
+       2. Exibe #app com display:block
+       3. Injeta nome do usuário na navbar (#nav-username)
+
+     Estrutura interna:
+       .auth-left  → branding visual (logo, tagline, features, stats)
+       .auth-right → formulários (tabs: Login | Cadastro)
+         #aform-login  → e-mail, senha, social login
+         #aform-reg    → tipo de conta, dados pessoais, senha + força
+     ═══════════════════════════════════════════════════════════════════ -->
+<!-- =========== AUTH SCREEN =========== -->
+<div id="auth-screen" style="position:fixed;inset:0;z-index:9000;background:var(--void);display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 55% 65% at 15% 50%,rgba(124,58,237,.14) 0%,transparent 70%),radial-gradient(ellipse 45% 55% at 85% 50%,rgba(220,38,38,.08) 0%,transparent 70%);pointer-events:none;"></div>
+  <div id="auth-wrap" style="display:grid;grid-template-columns:1fr 1fr;max-width:880px;width:100%;border:1px solid rgba(124,58,237,.25);box-shadow:0 40px 100px rgba(0,0,0,.95),0 0 60px rgba(124,58,237,.1);position:relative;z-index:1;animation:authIn .5s cubic-bezier(.25,.46,.45,.94) forwards;">
+
+    <!-- ───────────────────────────────────────────
+         AUTH LEFT — Painel de branding/marketing
+         Conteúdo: logo, headline, lista de features
+         e estatísticas (produtos, vendedores, satisfação)
+         ─────────────────────────────────────────── -->
+    <!-- LEFT BRANDING -->
+    <div style="background:linear-gradient(160deg,#0e0018 0%,#180028 40%,#200010 70%,#0e000e 100%);padding:48px 36px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;min-height:560px;">
+      <div style="position:absolute;top:-30%;left:-20%;width:80%;height:80%;background:radial-gradient(circle,rgba(124,58,237,.2) 0%,transparent 70%);pointer-events:none;"></div>
+      <div style="position:absolute;bottom:-20%;right:-20%;width:60%;height:60%;background:radial-gradient(circle,rgba(220,38,38,.12) 0%,transparent 70%);pointer-events:none;"></div>
+      <div style="position:relative;z-index:1;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--purple),var(--red));display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;font-size:14px;color:#fff;">V</div>
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:5px;background:linear-gradient(135deg,#a855f7,#dc2626);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">VLTX</span>
+        </div>
+        <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--text-muted);text-transform:uppercase;">O Mercado das Sombras</div>
+      </div>
+      <div style="position:relative;z-index:1;">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:40px;line-height:.92;margin-bottom:16px;">COMPRE<br><span style="color:var(--accent);text-shadow:0 0 24px rgba(168,85,247,.5);">SEM</span><br><span style="color:var(--red-neon);text-shadow:0 0 24px rgba(255,51,51,.5);">LIMITES</span></div>
+        <p style="color:var(--text-secondary);font-size:13px;line-height:1.65;margin-bottom:24px;">O marketplace mais premium do Brasil. Compre, venda e gerencie tudo em um só lugar.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);"><div style="width:32px;height:32px;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.24);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">🛡️</div>Proteção total ao comprador em 72h</div>
+          <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);"><div style="width:32px;height:32px;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.24);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">💳</div>Carteira interna com zero taxas</div>
+          <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);"><div style="width:32px;height:32px;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.24);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">⚡</div>Flash sales exclusivos toda semana</div>
+          <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);"><div style="width:32px;height:32px;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.24);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">🔒</div>Criptografia ponta-a-ponta</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:20px;position:relative;z-index:1;">
+        <div><div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--accent);">12.4K</div><div style="font-size:9px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;">PRODUTOS</div></div>
+        <div style="width:1px;background:var(--border);"></div>
+        <div><div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--accent);">3.2K</div><div style="font-size:9px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;">VENDEDORES</div></div>
+        <div style="width:1px;background:var(--border);"></div>
+        <div><div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--red-bright);">98%</div><div style="font-size:9px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;">SATISFAÇÃO</div></div>
+      </div>
+    </div>
+
+    <!-- ───────────────────────────────────────────
+         AUTH RIGHT — Formulários de acesso
+         Tabs controladas por switchTab('login'|'register')
+         ─────────────────────────────────────────── -->
+    <!-- RIGHT FORMS -->
+    <div style="background:var(--deep);padding:44px 36px;display:flex;flex-direction:column;justify-content:center;">
+      <div style="display:flex;margin-bottom:28px;border-bottom:1px solid var(--border);">
+        <div id="atab-login" onclick="switchTab('login')" style="flex:1;padding:12px;text-align:center;cursor:pointer;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);border-bottom:2px solid var(--purple);transition:all .25s;">ENTRAR</div>
+        <div id="atab-reg" onclick="switchTab('register')" style="flex:1;padding:12px;text-align:center;cursor:pointer;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);border-bottom:2px solid transparent;transition:all .25s;">CRIAR CONTA</div>
+      </div>
+
+      <!-- ·····················································
+           LOGIN FORM — #aform-login
+           Campos: e-mail, senha (toggle visível)
+           Extras: "esqueci senha" → showForgot()
+                   social login    → doSocial()
+                   submit          → doLogin()
+           ····················································· -->
+      <!-- LOGIN -->
+      <div id="aform-login" style="display:flex;flex-direction:column;gap:14px;">
+        <div id="login-err" style="font-size:12px;color:var(--red-bright);display:none;padding:10px 14px;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.2);font-family:'Space Mono',monospace;">E-mail ou senha incorretos.</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase;">E-MAIL</label>
+          <input id="login-email" type="email" placeholder="seu@email.com" style="background:var(--surface);border:1px solid var(--border);color:var(--text-primary);padding:11px 14px;font-size:14px;outline:none;width:100%;font-family:'Rajdhani',sans-serif;transition:border-color .2s;" onfocus="this.style.borderColor='var(--purple)'" onblur="this.style.borderColor='var(--border)'">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase;">SENHA</label>
+          <div style="position:relative;">
+            <input id="login-pass" type="password" placeholder="••••••••" style="background:var(--surface);border:1px solid var(--border);color:var(--text-primary);padding:11px 42px 11px 14px;font-size:14px;outline:none;width:100%;font-family:'Rajdhani',sans-serif;transition:border-color .2s;" onfocus="this.style.borderColor='var(--purple)'" onblur="this.style.borderColor='var(--border)'">
+            <button onclick="togglePass('login-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:15px;padding:4px;">👁</button>
+          </div>
+        </div>
+        <div style="text-align:right;margin-top:-6px;"><a onclick="showForgot()" style="font-size:10px;color:var(--text-muted);cursor:pointer;font-family:'Space Mono',monospace;letter-spacing:1px;">Esqueci minha senha</a></div>
+        <div style="display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text-secondary);">
+          <input type="checkbox" id="remember" checked style="accent-color:var(--purple);">
+          <label for="remember">Manter conectado</label>
+        </div>
+        <button onclick="doLogin()" style="background:linear-gradient(135deg,var(--purple),#5b21b6);color:#fff;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:14px;border:none;cursor:pointer;transition:all .25s;margin-top:4px;" onmouseover="this.style.boxShadow='0 0 24px rgba(124,58,237,.55)'" onmouseout="this.style.boxShadow='none'">ENTRAR NA PLATAFORMA ↗</button>
+        <div style="display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:10px;letter-spacing:1px;font-family:'Space Mono',monospace;"><div style="flex:1;height:1px;background:var(--border);"></div>ou<div style="flex:1;height:1px;background:var(--border);"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button onclick="doSocial('Google')" style="background:var(--surface);border:1px solid var(--border);color:var(--text-secondary);padding:10px;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Space Mono',monospace;" onmouseover="this.style.borderColor='var(--purple)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-secondary)'"><b>G</b> Google</button>
+          <button onclick="doSocial('Facebook')" style="background:var(--surface);border:1px solid var(--border);color:var(--text-secondary);padding:10px;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Space Mono',monospace;" onmouseover="this.style.borderColor='var(--purple)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-secondary)'"><b>f</b> Facebook</button>
+        </div>
+        <div style="text-align:center;font-size:12px;color:var(--text-muted);">Não tem conta? <a onclick="switchTab('register')" style="color:var(--accent);cursor:pointer;font-weight:700;">Criar agora →</a></div>
+      </div>
+
+      <!-- ·····················································
+           REGISTER FORM — #aform-reg
+           Campos: tipo de conta (pickRole), nome, sobrenome,
+                   e-mail, senha + confirmação
+           Extras: barra de força de senha (checkStrength)
+                   checkbox de termos
+                   submit → doRegister()
+           ····················································· -->
+      <!-- REGISTER -->
+      <div id="aform-reg" style="display:none;flex-direction:column;gap:14px;">
+        <div id="reg-err" style="font-size:12px;color:var(--red-bright);display:none;padding:10px 14px;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.2);font-family:'Space Mono',monospace;"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase;">TIPO DE CONTA</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;" id="role-grid">
+            <div class="role-opt active" onclick="pickRole(this,'comprador')" style="background:rgba(124,58,237,.15);border:1px solid var(--purple);padding:11px 6px;text-align:center;cursor:pointer;font-size:11px;color:var(--accent);font-weight:600;transition:all .2s;"><div style="font-size:20px;margin-bottom:4px;">🛒</div>Comprador</div>
+            <div class="role-opt" onclick="pickRole(this,'vendedor')" style="background:var(--surface);border:1px solid var(--border);padding:11px 6px;text-align:center;cursor:pointer;font-size:11px;color:var(--text-secondary);font-weight:600;transition:all .2s;"><div style="font-size:20px;margin-bottom:4px;">📦</div>Vendedor</div>
+            <div class="role-opt" onclick="pickRole(this,'ambos')" style="background:var(--surface);border:1px solid var(--border);padding:11px 6px;text-align:center;cursor:pointer;font-size:11px;color:var(--text-secondary);font-weight:600;transition:all .2s;"><div style="font-size:20px;margin-bottom:4px;">⚡</div>Ambos</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase;">NOME</label>
+            <input id="reg-name" type="text" placeholder="Seu nome" style="background:var(--surface);border:1px solid var(--border);color:var(--text-primary);padding:11px 14px;font-size:14px;outline:none;width:100%;font-family:'Rajdhani',sans-serif;transition:border-color .2s;" onfocus="this.style.borderColor='var(--purple)'" onblur="this.style.borderColor='var(--border)'">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase;">SOBRENOME</label>
+            <input id="reg-lastname" type="text" placeholder="Sobrenome" style="background:var(--surface);border:1px solid var(--border);color:var(--text-primary);padding:11px 14px;font-size:14px;outline:none;width:100%;font-family:'Rajdhani',sans-serif;transition:border-color .2s;" onfocus="this.style.borderColor='var(--purple)'" onblur="this.style.borderColor='var(--border)'">
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase;">E-MAIL</label>
+          <input id="reg-email" type="email" placeholder="seu@email.com" style="background:var(--surface);border:1px solid var(--border);color:var(--text-primary);padding:11px 14px;font-size:14px;outline:none;width:100%;font-family:'Rajdhani',sans-serif;transition:border-color .2s;" onfocus="this.style.borderColor='var(--purple)'" onblur="this.style.borderColor='var(--border)'">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase;">SENHA</label>
+            <div style="position:relative;">
+              <input id="reg-pass" type="password" placeholder="Min. 8 caracteres" style="background:var(--surface);border:1px solid var(--border);color:var(--text-primary);padding:11px 42px 11px 14px;font-size:14px;outline:none;width:100%;font-family:'Rajdhani',sans-serif;transition:border-color .2s;" onfocus="this.style.borderColor='var(--purple)'" onblur="this.style.borderColor='var(--border)'" oninput="checkStrength(this.value)">
+              <button onclick="togglePass('reg-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:15px;padding:4px;">👁</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase;">CONFIRMAR</label>
+            <div style="position:relative;">
+              <input id="reg-pass2" type="password" placeholder="Repetir senha" style="background:var(--surface);border:1px solid var(--border);color:var(--text-primary);padding:11px 42px 11px 14px;font-size:14px;outline:none;width:100%;font-family:'Rajdhani',sans-serif;transition:border-color .2s;" onfocus="this.style.borderColor='var(--purple)'" onblur="this.style.borderColor='var(--border)'">
+              <button onclick="togglePass('reg-pass2',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:15px;padding:4px;">👁</button>
+            </div>
+          </div>
+        </div>
+        <div id="strength-bar" style="display:none;">
+          <div style="display:flex;gap:4px;margin-bottom:4px;">
+            <div id="sb1" style="height:3px;flex:1;background:var(--border);transition:background .3s;border-radius:2px;"></div>
+            <div id="sb2" style="height:3px;flex:1;background:var(--border);transition:background .3s;border-radius:2px;"></div>
+            <div id="sb3" style="height:3px;flex:1;background:var(--border);transition:background .3s;border-radius:2px;"></div>
+            <div id="sb4" style="height:3px;flex:1;background:var(--border);transition:background .3s;border-radius:2px;"></div>
+          </div>
+          <div id="sb-label" style="font-size:10px;font-family:'Space Mono',monospace;color:var(--text-muted);letter-spacing:1px;"></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:9px;font-size:12px;color:var(--text-secondary);">
+          <input type="checkbox" id="terms" style="margin-top:2px;accent-color:var(--purple);">
+          <label for="terms">Concordo com os <a style="color:var(--accent);cursor:pointer;">Termos de Uso</a> e <a style="color:var(--accent);cursor:pointer;">Política de Privacidade</a></label>
+        </div>
+        <button onclick="doRegister()" style="background:linear-gradient(135deg,var(--purple),#5b21b6);color:#fff;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:14px;border:none;cursor:pointer;transition:all .25s;margin-top:4px;" onmouseover="this.style.boxShadow='0 0 24px rgba(124,58,237,.55)'" onmouseout="this.style.boxShadow='none'">CRIAR MINHA CONTA ↗</button>
+        <div style="text-align:center;font-size:12px;color:var(--text-muted);">Já tem conta? <a onclick="switchTab('login')" style="color:var(--accent);cursor:pointer;font-weight:700;">Entrar →</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     [3] APP — #app (display:none até login)
+     ───────────────────────────────────────────────────────────────────
+     Wrapper principal do marketplace. Contém:
+       • Navbar fixa
+       • Páginas (cada uma com id="page-*", show/hide via showPage())
+       • Modais e overlays globais (produto, carrinho)
+
+     Navegação: função showPage('home'|'dashboard'|'sell'|'orders'|'wallet'|'profile')
+     ═══════════════════════════════════════════════════════════════════ -->
+<!-- APP WRAPPER -->
+<div id="app" style="display:none;">
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ Produto adicionado ao carrinho</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     [3.1] NAVBAR — .navbar (position: fixed, z-index: 1000)
+     ───────────────────────────────────────────────────────────────────
+     Responsabilidade: navegação global sempre visível no topo.
+
+     Estrutura (2 linhas):
+       Linha 1 (nav-top):
+         • Logo VLTX          → onclick: showPage('home')
+         • Barra de busca      → input #searchInput + botão
+         • Botão Wallet        → mostra saldo + onclick: showPage('wallet')
+         • Botão Carrinho      → toggleCart() + badge #cartCount
+         • Menu do Usuário     → .user-dropdown com links de perfil/logout
+
+       Linha 2 (nav-bot):
+         • Links de categoria  → .nav-link
+         • Indicador Flash Sale → live dot animado
+     ═══════════════════════════════════════════════════════════════════ -->
+<!-- =========== NAVBAR =========== -->
+<nav class="navbar">
+  <div style="max-width:1440px;margin:0 auto;padding:0 24px;">
+    
+    <!-- TOP BAR: Logo + Search + Actions -->
+    <div style="display:flex;align-items:center;gap:20px;padding:14px 0;">
+      
+      <!-- LOGO -->
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--purple),var(--red));display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;font-size:14px;letter-spacing:-1px;">V</div>
+        <span class="logo-text">VLTX</span>
+      </div>
+
+      <!-- SEARCH -->
+      <div style="flex:1;display:flex;max-width:640px;margin:0 auto;">
+        <input type="text" placeholder="Buscar produtos, marcas, categorias..." class="search-bar" style="flex:1;padding:11px 18px;border-right:none;" id="searchInput">
+        <button class="btn-search" style="padding:11px 20px;color:white;border:none;cursor:pointer;letter-spacing:2px;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </button>
+      </div>
+
+      <!-- RIGHT ACTIONS -->
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        
+        <!-- WALLET -->
+        <button onclick="showPage('wallet')" style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);color:var(--accent);padding:8px 14px;cursor:pointer;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1px;display:flex;align-items:center;gap:6px;transition:all .2s;" onmouseover="this.style.background='rgba(124,58,237,0.2)'" onmouseout="this.style.background='rgba(124,58,237,0.1)'">
+          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M21 18v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1"/><polyline points="15 3 21 9 15 15"/><line x1="21" y1="9" x2="7" y2="9"/></svg>
+          R$ 1.250
+        </button>
+
+        <!-- CART -->
+        <button onclick="toggleCart()" style="background:var(--surface);border:1px solid var(--border);padding:8px 14px;cursor:pointer;color:var(--text-secondary);display:flex;align-items:center;gap:6px;transition:all .2s;position:relative;" onmouseover="this.style.borderColor='var(--purple)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-secondary)'">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span style="background:var(--red);color:white;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:9px;font-weight:700;" id="cartCount">2</span>
+        </button>
+
+        <!-- USER MENU -->
+        <div style="position:relative;">
+          <button onclick="toggleUserMenu()" style="background:var(--surface);border:1px solid var(--border);padding:8px 14px;cursor:pointer;color:var(--text-secondary);display:flex;align-items:center;gap:8px;transition:all .2s;" id="userBtn" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+            <div style="width:28px;height:28px;background:linear-gradient(135deg,var(--purple),var(--red));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;">M</div>
+            <span style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1px;" id="nav-username">MAURÍCIO</span>
+            <svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="dropdown-item" onclick="showPage('dashboard')">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              Dashboard
+            </div>
+            <div class="dropdown-item" onclick="showPage('orders')">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+              Meus Pedidos
+            </div>
+            <div class="dropdown-item" onclick="showPage('wallet')">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              Carteira
+            </div>
+            <div class="dropdown-item" onclick="showPage('profile')">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              Meu Perfil
+            </div>
+            <div class="dropdown-item" onclick="showPage('sell')">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Vender Produto
+            </div>
+            <div class="dropdown-item" style="color:var(--red-bright);">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Sair
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- NAV LINHA 2: Links de categoria + indicador de Flash Sale -->
+    <div style="display:flex;align-items:center;gap:0;border-top:1px solid var(--border);overflow-x:auto;scrollbar-width:none;">
+      <a class="nav-link" href="#" style="padding:12px 16px;border-right:1px solid var(--border);">Categorias ▾</a>
+      <a class="nav-link" href="#" style="padding:12px 16px;border-right:1px solid var(--border);">Ofertas</a>
+      <a class="nav-link" href="#" style="padding:12px 16px;border-right:1px solid var(--border);">Mais Vendidos</a>
+      <a class="nav-link" href="#" style="padding:12px 16px;border-right:1px solid var(--border);">Supermercado</a>
+      <a class="nav-link" href="#" style="padding:12px 16px;border-right:1px solid var(--border);">Tech & Games</a>
+      <a class="nav-link" href="#" style="padding:12px 16px;border-right:1px solid var(--border);">Moda</a>
+      <a class="nav-link" href="#" style="padding:12px 16px;">Vender ↗</a>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;padding:0 16px;flex-shrink:0;">
+        <span class="live-dot"></span>
+        <span style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--red-bright);">FLASH SALE ATIVO</span>
+      </div>
+    </div>
+
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     [3.2] MAIN CONTENT — Área de páginas (padding-top: 120px para navbar)
+     ───────────────────────────────────────────────────────────────────
+     Cada página é uma <div id="page-*"> controlada por showPage().
+     Apenas uma fica visível por vez (display: block vs none).
+     ═══════════════════════════════════════════════════════════════════ -->
+<!-- =========== MAIN CONTENT =========== -->
+<div style="padding-top:120px;">
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       [PAGE 1] HOME — #page-home
+       ───────────────────────────────────────────────────────────────────
+       Responsabilidade: vitrine principal do marketplace.
+
+       Subseções:
+         [A] Hero Banner     → headline + botões CTA + cards de destaque
+         [B] Flash Sale Bar  → contador regressivo #countdown (JS: updateCountdown)
+         [C] Chips de Categoria → filtro visual → filterCategory() → renderProducts()
+         [D] Grid de Produtos   → #productsGrid preenchido por renderProducts()
+         [E] Wallet CTA      → chamada para showPage('wallet')
+       ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ===== PAGE: HOME ===== -->
+  <div id="page-home">
+    
+    <!-- [HOME-A] HERO BANNER — headline, estatísticas, cards de produtos em destaque -->
+    <div class="hero-banner" style="padding:60px 0 40px;">
+      <div style="max-width:1440px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;">
+        <div style="position:relative;z-index:1;">
+          <div class="hero-badge" style="margin-bottom:20px;">⚡ SISTEMA VLTX v2.0 — MARKETPLACE PREMIUM</div>
+          <div class="hero-title" style="margin-bottom:20px;">
+            COMPRE<br>
+            <span class="accent-purple">SEM</span><br>
+            <span class="accent-red">LIMITES</span>
+          </div>
+          <p style="color:var(--text-secondary);font-size:16px;margin-bottom:28px;line-height:1.6;max-width:400px;">Acesse os melhores produtos com proteção total de comprador. Pagamento via carteira interna com criptografia de ponta.</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <button class="btn-primary" onclick="scrollToProducts()">Explorar Produtos ↓</button>
+            <button class="btn-ghost" onclick="showPage('sell')">Começar a Vender</button>
+          </div>
+          <div style="display:flex;gap:24px;margin-top:32px;">
+            <div>
+              <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--accent);">12.4K</div>
+              <div style="font-size:12px;color:var(--text-muted);letter-spacing:1px;font-family:'Space Mono',monospace;">PRODUTOS</div>
+            </div>
+            <div style="width:1px;background:var(--border);"></div>
+            <div>
+              <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--accent);">98.7%</div>
+              <div style="font-size:12px;color:var(--text-muted);letter-spacing:1px;font-family:'Space Mono',monospace;">SATISFAÇÃO</div>
+            </div>
+            <div style="width:1px;background:var(--border);"></div>
+            <div>
+              <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--red-bright);">3.2K</div>
+              <div style="font-size:12px;color:var(--text-muted);letter-spacing:1px;font-family:'Space Mono',monospace;">VENDEDORES</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;position:relative;z-index:1;">
+          <!-- HERO: Card principal (produto destaque da semana, abre modal) -->
+          <div style="background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.25);padding:20px;display:flex;gap:16px;align-items:center;cursor:pointer;" onclick="openProduct(0)">
+            <div style="font-size:48px;flex-shrink:0;">🎧</div>
+            <div>
+              <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--accent);letter-spacing:2px;margin-bottom:4px;">DESTAQUE DA SEMANA</div>
+              <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Sony WH-1000XM5 Headphone</div>
+              <div style="font-family:'Space Mono',monospace;font-size:20px;color:white;">R$ 1.299<span style="font-size:12px;color:var(--text-muted);margin-left:8px;text-decoration:line-through;">R$ 2.100</span></div>
+            </div>
+            <div style="margin-left:auto;background:var(--red);padding:6px 12px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;flex-shrink:0;">-38%</div>
+          </div>
+          <!-- HERO: Mini cards secundários (2 produtos em grid 1x2) -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="background:rgba(220,38,38,0.06);border:1px solid rgba(220,38,38,0.2);padding:16px;cursor:pointer;" onclick="openProduct(1)">
+              <div style="font-size:32px;margin-bottom:8px;">📱</div>
+              <div style="font-size:14px;font-weight:600;">iPhone 15 Pro</div>
+              <div style="font-family:'Space Mono',monospace;font-size:14px;color:var(--red-bright);">R$ 6.299</div>
+            </div>
+            <div style="background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.2);padding:16px;cursor:pointer;" onclick="openProduct(2)">
+              <div style="font-size:32px;margin-bottom:8px;">💻</div>
+              <div style="font-size:14px;font-weight:600;">MacBook Air M3</div>
+              <div style="font-family:'Space Mono',monospace;font-size:14px;color:var(--accent);">R$ 8.999</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- [HOME-B] FLASH SALE BAR — faixa vermelha com contador regressivo (id="countdown") -->
+    <div class="flash-bar" style="padding:10px 24px;display:flex;align-items:center;gap:20px;justify-content:center;">
+      <span class="live-dot"></span>
+      <span style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--red-bright);text-transform:uppercase;">Flash Sale</span>
+      <div class="divider-gradient" style="width:40px;height:1px;display:inline-block;"></div>
+      <span style="font-size:13px;color:var(--text-secondary);">Termina em:</span>
+      <span style="font-family:'Space Mono',monospace;font-size:16px;color:white;letter-spacing:2px;" id="countdown">04:23:18</span>
+      <div class="divider-gradient" style="width:40px;height:1px;display:inline-block;"></div>
+      <span style="font-size:13px;color:var(--text-muted);">Até 70% OFF em itens selecionados</span>
+    </div>
+
+    <!-- [HOME-C] CHIPS DE CATEGORIA — filtros clicáveis; ativo = .active; chama filterCategory() -->
+    <div style="max-width:1440px;margin:40px auto 0;padding:0 24px;">
+      <div style="display:flex;align-items:center;gap:16px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;">
+        <button class="category-chip active" onclick="filterCategory('all')">⬛ Todos</button>
+        <button class="category-chip" onclick="filterCategory('tech')">💻 Tech</button>
+        <button class="category-chip" onclick="filterCategory('audio')">🎧 Áudio</button>
+        <button class="category-chip" onclick="filterCategory('mobile')">📱 Mobile</button>
+        <button class="category-chip" onclick="filterCategory('games')">🎮 Games</button>
+        <button class="category-chip" onclick="filterCategory('fashion')">👟 Moda</button>
+        <button class="category-chip" onclick="filterCategory('home')">🏠 Casa</button>
+        <button class="category-chip" onclick="filterCategory('sports')">⚽ Esporte</button>
+      </div>
+    </div>
+
+    <!-- [HOME-D] GRID DE PRODUTOS — #productsGrid é preenchido por renderProducts() via JS -->
+    <div style="max-width:1440px;margin:24px auto 0;padding:0 24px;" id="productsSection">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <div class="section-label">CATÁLOGO</div>
+          <div class="section-title">PRODUTOS EM DESTAQUE</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="font-size:13px;color:var(--text-muted);font-family:'Space Mono',monospace;">Ordenar:</span>
+          <select class="input-dark" style="width:auto;padding:6px 12px;font-size:12px;font-family:'Space Mono',monospace;">
+            <option>Relevância</option>
+            <option>Menor Preço</option>
+            <option>Maior Desconto</option>
+            <option>Mais Vendidos</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;" id="productsGrid">
+        <!-- ⚠ Este conteúdo é 100% gerado por JS via renderProducts() — não edite aqui -->
+      </div>
+
+      <div style="text-align:center;margin:40px 0;">
+        <button class="btn-ghost" style="padding:16px 40px;letter-spacing:3px;">CARREGAR MAIS</button>
+      </div>
+    </div>
+
+    <!-- [HOME-E] WALLET CTA — card de chamada para a carteira interna; chama showPage('wallet') -->
+    <div style="max-width:1440px;margin:20px auto 60px;padding:0 24px;">
+      <div class="wallet-card" style="padding:40px;display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap;">
+        <div>
+          <div class="section-label" style="margin-bottom:8px;">VLTX WALLET</div>
+          <div class="section-title" style="font-size:32px;margin-bottom:12px;">CARTEIRA INTERNA</div>
+          <p style="color:var(--text-secondary);max-width:400px;line-height:1.6;">Deposite, compre e receba sem taxas abusivas. Saldo protegido com criptografia e garantia de devolução em 72h.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;min-width:200px;">
+          <div style="background:rgba(0,0,0,0.3);border:1px solid rgba(168,85,247,0.2);padding:20px;">
+            <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text-muted);letter-spacing:2px;margin-bottom:4px;">SALDO DISPONÍVEL</div>
+            <div style="font-family:'Space Mono',monospace;font-size:28px;color:var(--accent);">R$ 1.250,00</div>
+          </div>
+          <button class="btn-primary" onclick="showPage('wallet')" style="justify-content:center;">Gerenciar Carteira</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       [PAGE 2] DASHBOARD — #page-dashboard
+       ───────────────────────────────────────────────────────────────────
+       Responsabilidade: painel central do usuário (admin/vendedor/comprador).
+       Acessado via menu do usuário na navbar.
+
+       Subseções:
+         [A] KPI Cards   → vendas, pedidos, produtos ativos, avaliação
+         [B] Menu Grid   → atalhos para sub-páginas (6 cards clicáveis)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ===== PAGE: DASHBOARD ===== -->
+  <div id="page-dashboard" style="display:none;max-width:1440px;margin:0 auto;padding:40px 24px;">
+    <div style="margin-bottom:32px;">
+      <div class="section-label">PAINEL DE CONTROLE</div>
+      <div class="section-title">DASHBOARD</div>
+    </div>
+
+    <!-- [DASHBOARD-A] KPI CARDS — métricas: vendas mensais, pedidos, estoque, avaliação -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px;">
+      <div style="background:var(--panel);border:1px solid var(--border);padding:24px;">
+        <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;">VENDAS (MÊS)</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--accent);">R$ 8.420</div>
+        <div style="font-size:12px;color:#10b981;margin-top:4px;">↑ +23% vs mês anterior</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:24px;">
+        <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;">PEDIDOS</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--purple-bright);">47</div>
+        <div style="font-size:12px;color:#10b981;margin-top:4px;">↑ 12 novos esta semana</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:24px;">
+        <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;">PRODUTOS ATIVOS</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;color:white;">18</div>
+        <div style="font-size:12px;color:var(--red-bright);margin-top:4px;">⚠ 3 com estoque baixo</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:24px;">
+        <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;">AVALIAÇÃO</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;color:#f59e0b;">4.8 ★</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">de 312 avaliações</div>
+      </div>
+    </div>
+
+    <!-- [DASHBOARD-B] MENU GRID — 6 atalhos: produtos, compras, carteira, perfil, relatórios, config -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+      <div style="background:var(--panel);border:1px solid var(--border);padding:28px;cursor:pointer;transition:all .2s;" onclick="showPage('sell')" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:32px;margin-bottom:12px;">📦</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Meus Produtos</div>
+        <div style="font-size:13px;color:var(--text-muted);">Gerencie seu estoque e listagens</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:28px;cursor:pointer;transition:all .2s;" onclick="showPage('orders')" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:32px;margin-bottom:12px;">🛒</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Minhas Compras</div>
+        <div style="font-size:13px;color:var(--text-muted);">Histórico e status de pedidos</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:28px;cursor:pointer;transition:all .2s;" onclick="showPage('wallet')" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:32px;margin-bottom:12px;">💳</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Carteira</div>
+        <div style="font-size:13px;color:var(--text-muted);">Saldo, saques e transações</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:28px;cursor:pointer;transition:all .2s;" onclick="showPage('profile')" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:32px;margin-bottom:12px;">👤</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Editar Perfil</div>
+        <div style="font-size:13px;color:var(--text-muted);">Dados pessoais e configurações</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid rgba(220,38,38,0.25);padding:28px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--red)'" onmouseout="this.style.borderColor='rgba(220,38,38,0.25)'">
+        <div style="font-size:32px;margin-bottom:12px;">📊</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Relatórios</div>
+        <div style="font-size:13px;color:var(--text-muted);">Métricas detalhadas de vendas</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:28px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:32px;margin-bottom:12px;">⚙️</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Configurações</div>
+        <div style="font-size:13px;color:var(--text-muted);">Notificações e preferências</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       [PAGE 3] CADASTRAR PRODUTO — #page-sell
+       ───────────────────────────────────────────────────────────────────
+       Responsabilidade: formulário para o VENDEDOR publicar um novo produto.
+       Acessado via Dashboard → "Meus Produtos" ou menu da navbar.
+
+       Campos: nome, preço, estoque, categoria, descrição,
+               upload de imagens, preço original (para calcular desconto), badge
+       Submit: botão "Publicar Produto" → showToast() (mock; integrar API)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ===== PAGE: SELL / ADD PRODUCT ===== -->
+  <div id="page-sell" style="display:none;max-width:800px;margin:0 auto;padding:40px 24px;">
+    <div style="margin-bottom:32px;">
+      <div class="section-label">VENDEDOR</div>
+      <div class="section-title">CADASTRAR PRODUTO</div>
+    </div>
+
+    <div style="background:var(--panel);border:1px solid var(--border);padding:32px;display:flex;flex-direction:column;gap:20px;">
+      <div>
+        <label style="font-size:12px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">NOME DO PRODUTO</label>
+        <input class="input-dark" placeholder="Ex: Sony WH-1000XM5 Headphone Bluetooth">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <label style="font-size:12px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">PREÇO (R$)</label>
+          <input class="input-dark" placeholder="0,00" type="number">
+        </div>
+        <div>
+          <label style="font-size:12px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">ESTOQUE</label>
+          <input class="input-dark" placeholder="Qtd disponível" type="number">
+        </div>
+      </div>
+      <div>
+        <label style="font-size:12px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">CATEGORIA</label>
+        <select class="input-dark">
+          <option>💻 Tech</option>
+          <option>🎧 Áudio</option>
+          <option>📱 Mobile</option>
+          <option>🎮 Games</option>
+          <option>👟 Moda</option>
+          <option>🏠 Casa</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">DESCRIÇÃO</label>
+        <textarea class="input-dark" rows="4" placeholder="Descreva seu produto em detalhes..."></textarea>
+      </div>
+      <div>
+        <label style="font-size:12px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">IMAGENS</label>
+        <div style="border:2px dashed var(--border);padding:40px;text-align:center;cursor:pointer;transition:border-color .2s;" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:32px;margin-bottom:8px;">📷</div>
+          <div style="font-size:14px;color:var(--text-muted);">Clique ou arraste imagens aqui</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;font-family:'Space Mono',monospace;">PNG, JPG até 10MB</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <label style="font-size:12px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">PREÇO ORIGINAL (OPCIONAL)</label>
+          <input class="input-dark" placeholder="Para mostrar desconto" type="number">
+        </div>
+        <div>
+          <label style="font-size:12px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">BADGE</label>
+          <select class="input-dark">
+            <option>Nenhum</option>
+            <option>🔥 HOT</option>
+            <option>✨ NOVO</option>
+            <option>⚡ OFERTA</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;padding-top:8px;">
+        <button class="btn-primary" style="flex:1;justify-content:center;" onclick="showToast('✓ Produto cadastrado com sucesso!')">Publicar Produto ↗</button>
+        <button class="btn-ghost" onclick="showPage('dashboard')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       [PAGE 4] MINHAS COMPRAS — #page-orders
+       ───────────────────────────────────────────────────────────────────
+       Responsabilidade: histórico de pedidos do COMPRADOR.
+       Acessado via navbar → menu usuário → "Meus Pedidos".
+
+       Cada item mostra: emoji do produto, nome, número do pedido,
+       data, valor e status colorido (ENTREGUE | EM TRÂNSITO | PROCESSANDO)
+
+       ⚠ Dados estáticos (mock); integrar com API de pedidos
+       ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ===== PAGE: ORDERS ===== -->
+  <div id="page-orders" style="display:none;max-width:1000px;margin:0 auto;padding:40px 24px;">
+    <div style="margin-bottom:32px;">
+      <div class="section-label">COMPRADOR</div>
+      <div class="section-title">MINHAS COMPRAS</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <!-- LISTA DE PEDIDOS — cada bloco = 1 pedido com status colorido -->
+      <div style="background:var(--panel);border:1px solid var(--border);padding:24px;display:flex;gap:20px;align-items:center;">
+        <div style="font-size:40px;">🎧</div>
+        <div style="flex:1;">
+          <div style="font-size:16px;font-weight:600;margin-bottom:4px;">Sony WH-1000XM5 Headphone</div>
+          <div style="font-size:12px;color:var(--text-muted);font-family:'Space Mono',monospace;">PEDIDO #VLT-00421 • 28/02/2026</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-family:'Space Mono',monospace;font-size:18px;margin-bottom:6px;">R$ 1.299</div>
+          <div style="background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);color:#10b981;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;padding:4px 10px;">ENTREGUE</div>
+        </div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:24px;display:flex;gap:20px;align-items:center;">
+        <div style="font-size:40px;">📱</div>
+        <div style="flex:1;">
+          <div style="font-size:16px;font-weight:600;margin-bottom:4px;">iPhone 15 Pro 256GB Titânio</div>
+          <div style="font-size:12px;color:var(--text-muted);font-family:'Space Mono',monospace;">PEDIDO #VLT-00398 • 15/02/2026</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-family:'Space Mono',monospace;font-size:18px;margin-bottom:6px;">R$ 6.299</div>
+          <div style="background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;padding:4px 10px;">EM TRÂNSITO</div>
+        </div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:24px;display:flex;gap:20px;align-items:center;">
+        <div style="font-size:40px;">💻</div>
+        <div style="flex:1;">
+          <div style="font-size:16px;font-weight:600;margin-bottom:4px;">MacBook Air M3 15" 16GB</div>
+          <div style="font-size:12px;color:var(--text-muted);font-family:'Space Mono',monospace;">PEDIDO #VLT-00371 • 02/02/2026</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-family:'Space Mono',monospace;font-size:18px;margin-bottom:6px;">R$ 8.999</div>
+          <div style="background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);color:var(--accent);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;padding:4px 10px;">PROCESSANDO</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       [PAGE 5] CARTEIRA INTERNA — #page-wallet
+       ───────────────────────────────────────────────────────────────────
+       Responsabilidade: gestão financeira do usuário na plataforma.
+       Acessado via botão "R$ X.XXX" na navbar ou menu do usuário.
+
+       Subseções:
+         [A] Saldo Card    → valor disponível + botões depositar/sacar
+         [B] Ações Rápidas → PIX, Cartão, Boleto, Transferir
+         [C] Extrato       → lista de transações recentes (entrada/saída)
+
+       ⚠ Saldo e extrato são mock; integrar com API de pagamentos
+       ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ===== PAGE: WALLET ===== -->
+  <div id="page-wallet" style="display:none;max-width:900px;margin:0 auto;padding:40px 24px;">
+    <div style="margin-bottom:32px;">
+      <div class="section-label">FINANCEIRO</div>
+      <div class="section-title">CARTEIRA VLTX</div>
+    </div>
+
+    <div class="wallet-card" style="padding:32px;margin-bottom:24px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:20px;">
+        <div>
+          <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text-muted);letter-spacing:3px;margin-bottom:8px;">SALDO DISPONÍVEL</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:56px;color:var(--accent);line-height:1;">R$ 1.250,00</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:8px;">Atualizado agora mesmo</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn-primary" onclick="showToast('💳 Depósito via PIX iniciado!')">+ Depositar</button>
+          <button class="btn-ghost" onclick="showToast('💸 Solicitação de saque enviada!')">↓ Sacar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- [WALLET-B] AÇÕES RÁPIDAS — PIX, Cartão, Boleto, Transferir -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;">
+      <div style="background:var(--panel);border:1px solid var(--border);padding:16px;text-align:center;cursor:pointer;" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:24px;margin-bottom:6px;">⚡</div>
+        <div style="font-size:12px;font-family:'Space Mono',monospace;color:var(--text-muted);">PIX</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:16px;text-align:center;cursor:pointer;" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:24px;margin-bottom:6px;">💳</div>
+        <div style="font-size:12px;font-family:'Space Mono',monospace;color:var(--text-muted);">CARTÃO</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:16px;text-align:center;cursor:pointer;" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:24px;margin-bottom:6px;">🏦</div>
+        <div style="font-size:12px;font-family:'Space Mono',monospace;color:var(--text-muted);">BOLETO</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:16px;text-align:center;cursor:pointer;" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:24px;margin-bottom:6px;">📤</div>
+        <div style="font-size:12px;font-family:'Space Mono',monospace;color:var(--text-muted);">TRANSFERIR</div>
+      </div>
+    </div>
+
+    <!-- [WALLET-C] EXTRATO — lista de transações: entrada (verde) e saída (vermelho) -->
+    <div style="background:var(--panel);border:1px solid var(--border);padding:24px;">
+      <div style="font-size:14px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);margin-bottom:16px;">EXTRATO RECENTE</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <div style="width:36px;height:36px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);display:flex;align-items:center;justify-content:center;">↓</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;">Venda — Sony Headphone</div>
+              <div style="font-size:11px;color:var(--text-muted);font-family:'Space Mono',monospace;">28/02/2026 14:32</div>
+            </div>
+          </div>
+          <div style="font-family:'Space Mono',monospace;font-size:16px;color:#10b981;">+ R$ 1.299</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <div style="width:36px;height:36px;background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.2);display:flex;align-items:center;justify-content:center;">↑</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;">Compra — MacBook Air M3</div>
+              <div style="font-size:11px;color:var(--text-muted);font-family:'Space Mono',monospace;">02/02/2026 09:15</div>
+            </div>
+          </div>
+          <div style="font-family:'Space Mono',monospace;font-size:16px;color:var(--red-bright);">- R$ 8.999</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <div style="width:36px;height:36px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);display:flex;align-items:center;justify-content:center;">↓</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;">Depósito via PIX</div>
+              <div style="font-size:11px;color:var(--text-muted);font-family:'Space Mono',monospace;">01/02/2026 11:00</div>
+            </div>
+          </div>
+          <div style="font-family:'Space Mono',monospace;font-size:16px;color:#10b981;">+ R$ 10.000</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       [PAGE 6] EDITAR PERFIL — #page-profile
+       ───────────────────────────────────────────────────────────────────
+       Responsabilidade: edição dos dados pessoais do usuário.
+       Acessado via menu do usuário → "Meu Perfil".
+
+       Campos: foto (avatar), nome, username, e-mail, telefone, CPF
+       Submit: "Salvar Alterações" → showToast() (mock; integrar API)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ===== PAGE: PROFILE ===== -->
+  <div id="page-profile" style="display:none;max-width:700px;margin:0 auto;padding:40px 24px;">
+    <div style="margin-bottom:32px;">
+      <div class="section-label">CONTA</div>
+      <div class="section-title">EDITAR PERFIL</div>
+    </div>
+
+    <div style="background:var(--panel);border:1px solid var(--border);padding:32px;display:flex;flex-direction:column;gap:20px;">
+      <!-- PROFILE: Avatar clicável (futuro: upload de foto) + badge de vendedor verificado -->
+      <div style="display:flex;align-items:center;gap:20px;">
+        <div style="width:80px;height:80px;background:linear-gradient(135deg,var(--purple),var(--red));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:white;cursor:pointer;flex-shrink:0;">M</div>
+        <div>
+          <div style="font-size:14px;font-weight:600;margin-bottom:4px;">Maurício Jr</div>
+          <div style="font-size:12px;color:var(--text-muted);font-family:'Space Mono',monospace;margin-bottom:8px;">vendedor verificado ✓</div>
+          <button class="btn-ghost" style="padding:6px 16px;font-size:11px;">Alterar foto</button>
+        </div>
+      </div>
+
+      <div class="divider-gradient"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <label style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">NOME</label>
+          <input class="input-dark" value="Maurício Jr">
+        </div>
+        <div>
+          <label style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">USERNAME</label>
+          <input class="input-dark" value="@mauriciojr">
+        </div>
+      </div>
+      <div>
+        <label style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">EMAIL</label>
+        <input class="input-dark" value="mauricio@vltx.com.br">
+      </div>
+      <div>
+        <label style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">TELEFONE</label>
+        <input class="input-dark" value="+55 (11) 99999-0000">
+      </div>
+      <div>
+        <label style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);display:block;margin-bottom:8px;">CPF</label>
+        <input class="input-dark" value="•••.•••.•••-••" type="password">
+      </div>
+      <div style="display:flex;gap:12px;padding-top:8px;">
+        <button class="btn-primary" style="flex:1;justify-content:center;" onclick="showToast('✓ Perfil atualizado com sucesso!')">Salvar Alterações</button>
+        <button class="btn-ghost">Alterar Senha</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end main content -->
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     [4] MODAL DE PRODUTO — #productModal (.modal-overlay)
+     ───────────────────────────────────────────────────────────────────
+     Responsabilidade: exibir detalhes de um produto ao clicar no card.
+     Disparado por: openProduct(id) no JS.
+     Conteúdo gerado 100% por JS em #modalContent.
+
+     Estrutura interna (gerada pelo JS):
+       • Coluna esquerda  → emoji/imagem + badge + botão fechar
+       • Coluna direita   → nome, avaliação, preço, desconto, quantidade,
+                            botões (carrinho / comprar agora),
+                            descrição, saldo da carteira
+       • Rodapé           → carrossel de produtos relacionados
+
+     Fechar: closeModal() ou clique fora do painel
+     ═══════════════════════════════════════════════════════════════════ -->
+<!-- =========== PRODUCT DETAIL MODAL =========== -->
+<div class="modal-overlay" id="productModal" onclick="closeModalOutside(event)">
+  <div class="modal-panel" id="modalContent">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- CART OVERLAY — fundo semitransparente; clique fecha o carrinho -->
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     [5] CARRINHO LATERAL — #cartSidebar (.cart-sidebar)
+     ───────────────────────────────────────────────────────────────────
+     Responsabilidade: carrinho de compras deslizante pela direita.
+     Abrir/fechar: toggleCart() (botão navbar ou overlay).
+
+     Estrutura:
+       • Cabeçalho   → título + botão fechar
+       • #cartItems  → lista de produtos (emoji, nome, preço, qty +/-)
+       • Rodapé      → subtotal, frete, total, hint de carteira, checkout
+
+     Checkout: botão → checkout() → showToast() (mock; integrar pagamento)
+     ═══════════════════════════════════════════════════════════════════ -->
+<!-- =========== CART SIDEBAR =========== -->
+<div class="cart-sidebar" id="cartSidebar">
+  <div style="padding:24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <div style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:3px;color:var(--text-muted);">CARRINHO</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;">SEUS ITENS</div>
+    </div>
+    <button onclick="toggleCart()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:20px;">✕</button>
+  </div>
+
+  <div style="flex:1;overflow-y:auto;padding:16px;" id="cartItems">
+    <div style="display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--border);align-items:center;">
+      <div style="font-size:32px;">🎧</div>
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:600;margin-bottom:2px;">Sony WH-1000XM5</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);">R$ 1.299</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0;">
+        <button class="qty-btn" style="border-right:none;" onclick="updateQty(this,-1)">−</button>
+        <div class="qty-btn" style="pointer-events:none;font-size:14px;font-weight:700;">1</div>
+        <button class="qty-btn" style="border-left:none;" onclick="updateQty(this,1)">+</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--border);align-items:center;">
+      <div style="font-size:32px;">📱</div>
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:600;margin-bottom:2px;">iPhone 15 Pro</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);">R$ 6.299</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0;">
+        <button class="qty-btn" style="border-right:none;" onclick="updateQty(this,-1)">−</button>
+        <div class="qty-btn" style="pointer-events:none;font-size:14px;font-weight:700;">1</div>
+        <button class="qty-btn" style="border-left:none;" onclick="updateQty(this,1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART FOOTER — totais, hint de saldo da carteira e botão de checkout -->
+  <div style="padding:20px;border-top:1px solid var(--border);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:13px;color:var(--text-muted);">Subtotal</span>
+      <span style="font-family:'Space Mono',monospace;">R$ 7.598</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <span style="font-size:13px;color:var(--text-muted);">Frete</span>
+      <span style="font-family:'Space Mono',monospace;color:#10b981;">GRÁTIS</span>
+    </div>
+    <div class="divider-gradient" style="margin-bottom:16px;"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <span style="font-size:16px;font-weight:700;">TOTAL</span>
+      <span style="font-family:'Space Mono',monospace;font-size:22px;color:var(--accent);">R$ 7.598</span>
+    </div>
+
+    <!-- WALLET HINT — mostra saldo disponível para pagar via carteira interna -->
+    <div style="background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.2);padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text-muted);letter-spacing:1px;">PAGAR COM CARTEIRA</div>
+        <div style="font-size:14px;font-weight:600;color:var(--accent);">Saldo: R$ 1.250</div>
+      </div>
+      <div style="font-size:20px;">💳</div>
+    </div>
+
+    <button class="btn-primary" style="width:100%;justify-content:center;padding:16px;" onclick="checkout()">
+      Finalizar Compra ↗
+    </button>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;justify-content:center;" onclick="toggleCart()">
+      Continuar Comprando
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     [6] JAVASCRIPT — Lógica completa da SPA
+     ───────────────────────────────────────────────────────────────────
+     Blocos internos (comentados dentro do <script>):
+
+       [JS-AUTH]      → switchTab, pickRole, togglePass, checkStrength,
+                        doLogin, doRegister, doSocial, showForgot, enterApp
+       [JS-PRODUCTS]  → products[] (array de dados), renderProducts(filter)
+       [JS-MODAL]     → openProduct(id), updateQtyModal, closeModal, closeModalOutside
+       [JS-CART]      → toggleCart, updateQty, addToCart, buyNow, checkout
+       [JS-NAV]       → toggleUserMenu, showPage
+       [JS-CATEGORY]  → filterCategory
+       [JS-UTILS]     → scrollToProducts, showToast
+       [JS-COUNTDOWN] → startCountdown, updateCountdown (intervalo 1s)
+       [JS-INIT]      → chamado por enterApp() após autenticação
+     ═══════════════════════════════════════════════════════════════════ -->
+<!-- =========== JAVASCRIPT =========== -->
+<script>
+// ═══════════════════════════════════════════════════════════
+// [JS-AUTH] Autenticação e controle de acesso
+// ───────────────────────────────────────────────────────────
+// switchTab(tab)     → alterna Login ↔ Cadastro
+// pickRole(el,role)  → seleciona papel: comprador|vendedor|ambos
+// togglePass(id,btn) → mostra/oculta senha no input
+// checkStrength(val) → calcula e exibe força da senha (4 níveis)
+// doLogin()          → valida e-mail+senha → enterApp()
+// doRegister()       → valida form completo → enterApp()
+// doSocial(p)        → login via provedor (mock)
+// showForgot()       → toast de "e-mail enviado" (mock)
+// enterApp(name)     → fade-out auth → exibe #app → inicia app
+// ═══════════════════════════════════════════════════════════
+// ===== AUTH =====
+let selectedRole = 'comprador';
+
+function switchTab(tab) {
+  document.getElementById('aform-login').style.display = tab === 'login' ? 'flex' : 'none';
+  document.getElementById('aform-reg').style.display  = tab === 'register' ? 'flex' : 'none';
+
+  const tLogin = document.getElementById('atab-login');
+  const tReg   = document.getElementById('atab-reg');
+  if (tab === 'login') {
+    tLogin.style.color = 'var(--accent)'; tLogin.style.borderBottom = '2px solid var(--purple)';
+    tReg.style.color   = 'var(--text-muted)'; tReg.style.borderBottom = '2px solid transparent';
+  } else {
+    tReg.style.color   = 'var(--accent)'; tReg.style.borderBottom = '2px solid var(--purple)';
+    tLogin.style.color = 'var(--text-muted)'; tLogin.style.borderBottom = '2px solid transparent';
+  }
+}
+
+function pickRole(el, role) {
+  selectedRole = role;
+  document.querySelectorAll('.role-opt').forEach(r => {
+    r.style.background = 'var(--surface)';
+    r.style.borderColor = 'var(--border)';
+    r.style.color = 'var(--text-secondary)';
+  });
+  el.style.background = 'rgba(124,58,237,.15)';
+  el.style.borderColor = 'var(--purple)';
+  el.style.color = 'var(--accent)';
+}
+
+function togglePass(id, btn) {
+  const inp = document.getElementById(id);
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁'; }
+}
+
+function checkStrength(val) {
+  const bar = document.getElementById('strength-bar');
+  if (!val) { bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const colors = ['#ef4444','#f97316','#eab308','#10b981'];
+  const labels = ['FRACA','MÉDIA','BOA','FORTE'];
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('sb'+i).style.background = i <= score ? colors[score-1] : 'var(--border)';
+  }
+  document.getElementById('sb-label').textContent = labels[score-1] || '';
+  document.getElementById('sb-label').style.color = colors[score-1] || 'var(--text-muted)';
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  const err   = document.getElementById('login-err');
+  err.style.display = 'none';
+  if (!email || !pass) { err.textContent = 'Preencha e-mail e senha.'; err.style.display = 'block'; return; }
+  // Simulate auth — accept any valid-looking credentials
+  if (!email.includes('@')) { err.textContent = 'E-mail inválido.'; err.style.display = 'block'; return; }
+  if (pass.length < 4) { err.textContent = 'Senha incorreta.'; err.style.display = 'block'; return; }
+  enterApp(email.split('@')[0]);
+}
+
+function doRegister() {
+  const name  = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass  = document.getElementById('reg-pass').value;
+  const pass2 = document.getElementById('reg-pass2').value;
+  const terms = document.getElementById('terms').checked;
+  const err   = document.getElementById('reg-err');
+  err.style.display = 'none';
+  if (!name || !email || !pass) { err.textContent = 'Preencha todos os campos obrigatórios.'; err.style.display = 'block'; return; }
+  if (!email.includes('@')) { err.textContent = 'E-mail inválido.'; err.style.display = 'block'; return; }
+  if (pass.length < 8) { err.textContent = 'A senha deve ter no mínimo 8 caracteres.'; err.style.display = 'block'; return; }
+  if (pass !== pass2) { err.textContent = 'As senhas não coincidem.'; err.style.display = 'block'; return; }
+  if (!terms) { err.textContent = 'Aceite os Termos de Uso para continuar.'; err.style.display = 'block'; return; }
+  enterApp(name);
+}
+
+function doSocial(provider) {
+  enterApp('Usuário');
+}
+
+function showForgot() {
+  showToast('📧 Link de recuperação enviado para seu e-mail!');
+}
+
+function enterApp(username) {
+  const screen = document.getElementById('auth-screen');
+  screen.style.transition = 'opacity .4s';
+  screen.style.opacity = '0';
+  setTimeout(() => {
+    screen.style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    // Update navbar username
+    const uspan = document.getElementById('nav-username');
+    if (uspan) uspan.textContent = username.toUpperCase().substring(0,10);
+    showToast('✓ Bem-vindo de volta, ' + username + '!');
+    renderProducts();
+    startCountdown();
+  }, 400);
+}
+
+// ═══════════════════════════════════════════════════════════
+// [JS-PRODUCTS] Dados e renderização do catálogo
+// ───────────────────────────────────────────────────────────
+// products[]         → array fonte de verdade dos produtos
+//                      campos: id, name, price, oldPrice, discount,
+//                              emoji, category, badge, rating, reviews,
+//                              stock, desc
+// renderProducts(f)  → gera HTML dos cards no #productsGrid
+//                      f = 'all' ou categoria ('tech','audio' etc.)
+// ═══════════════════════════════════════════════════════════
+// ===== PRODUCTS DATA
+const products = [
+  { id:0, name:'Sony WH-1000XM5 Headphone Bluetooth', price:1299, oldPrice:2100, discount:38, emoji:'🎧', category:'audio', badge:'hot', rating:4.9, reviews:842, stock:12, desc:'O melhor headphone com cancelamento de ruído do mercado. Som de qualidade estúdio com 30h de bateria. Conexão multipoint com até 2 dispositivos simultâneos.' },
+  { id:1, name:'iPhone 15 Pro 256GB Titânio Natural', price:6299, oldPrice:7999, discount:21, emoji:'📱', category:'mobile', badge:'new', rating:4.8, reviews:2341, stock:5, desc:'O iPhone mais avançado. Chip A17 Pro com desempenho absurdo. Câmera de 48MP com zoom óptico 5x. Corpo em titânio de grau aeroespacial.' },
+  { id:2, name:'MacBook Air M3 15" 16GB 512GB', price:8999, oldPrice:10999, discount:18, emoji:'💻', category:'tech', badge:'new', rating:4.9, reviews:567, stock:8, desc:'Potência extrema em design ultrafino. Chip Apple M3 com 8 núcleos CPU + 10 GPU. Autonomia de até 18 horas. Display Liquid Retina 15.3".' },
+  { id:3, name:'PlayStation 5 Slim Digital Edition', price:3799, oldPrice:4499, discount:15, emoji:'🎮', category:'games', badge:'hot', rating:4.7, reviews:1205, stock:3, desc:'A nova geração em formato compacto. 1TB de armazenamento. Ray tracing em tempo real. SSD ultra-rápido com carregamento instantâneo.' },
+  { id:4, name:'Nike Air Jordan 1 Retro High OG', price:1199, oldPrice:1499, discount:20, emoji:'👟', category:'fashion', badge:null, rating:4.6, reviews:389, stock:20, desc:'O tênis mais icônico de todos os tempos. Couro premium com solado Air Unit original. Disponível em tamanhos 38-46.' },
+  { id:5, name:'Samsung OLED 65" 4K 144Hz Smart TV', price:4299, oldPrice:6999, discount:38, emoji:'📺', category:'tech', badge:'hot', rating:4.8, reviews:234, stock:7, desc:'Imagem OLED perfeita com pretos infinitos. 144Hz para games fluidos. Game Mode Plus automático. Compatível com Xbox e PlayStation.' },
+  { id:6, name:'AirPods Pro 2ª Geração MagSafe', price:1799, oldPrice:2299, discount:21, emoji:'🎵', category:'audio', badge:null, rating:4.7, reviews:1876, stock:25, desc:'Cancelamento ativo de ruído até 2x mais eficaz. Modo transparência adaptativo. Som espacial personalizado com Áudio Espacial.' },
+  { id:7, name:'iPad Pro M4 11" 256GB Wi-Fi', price:7299, oldPrice:8999, discount:18, emoji:'📟', category:'tech', badge:'new', rating:4.9, reviews:143, stock:4, desc:'O iPad mais fino já criado. Display Ultra Retina XDR OLED. Chip M4 para tarefas profissionais. Compatível com Apple Pencil Pro.' },
+];
+
+// RENDER PRODUCTS
+function renderProducts(filter='all') {
+  const grid = document.getElementById('productsGrid');
+  const filtered = filter === 'all' ? products : products.filter(p => p.category === filter);
+  
+  grid.innerHTML = filtered.map((p, i) => `
+    <div class="product-card" onclick="openProduct(${p.id})" style="animation:fadeUp 0.4s ease forwards;animation-delay:${i*0.05}s;opacity:0;">
+      <div class="product-img-wrap">
+        <span style="font-size:64px;">${p.emoji}</span>
+        ${p.badge === 'hot' ? '<div class="badge-hot">🔥 HOT</div>' : ''}
+        ${p.badge === 'new' ? '<div class="badge-new">✨ NEW</div>' : ''}
+        <div style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.7);border:1px solid var(--border);padding:3px 8px;font-family:'Space Mono',monospace;font-size:10px;color:var(--text-muted);">⬛ ${p.stock} em estoque</div>
+      </div>
+      <div style="padding:16px;">
+        <div style="font-size:14px;font-weight:600;margin-bottom:8px;line-height:1.4;color:var(--text-primary);">${p.name}</div>
+        <div style="display:flex;align-items:center;gap:4px;margin-bottom:10px;">
+          ${'★'.repeat(Math.floor(p.rating))}<span style="font-size:12px;color:var(--text-muted);margin-left:4px;">(${p.reviews})</span>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:4px;">
+          <div class="product-price">R$ ${p.price.toLocaleString('pt-BR')}</div>
+          <div class="discount-tag">-${p.discount}%</div>
+        </div>
+        <div class="product-price-old">R$ ${p.oldPrice.toLocaleString('pt-BR')}</div>
+        <div style="margin-top:12px;font-size:11px;color:#10b981;font-family:'Space Mono',monospace;">✓ Frete grátis</div>
+        <button class="btn-add-cart" style="margin-top:12px;" onclick="event.stopPropagation();addToCart('${p.name}')">+ CARRINHO</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// [JS-MODAL] Modal de detalhe do produto
+// ───────────────────────────────────────────────────────────
+// openProduct(id)       → popula #modalContent e abre overlay
+// updateQtyModal(delta) → +/- quantidade no modal
+// closeModal()          → fecha overlay, restaura scroll
+// closeModalOutside(e)  → fecha ao clicar no backdrop
+// ═══════════════════════════════════════════════════════════
+// OPEN PRODUCT DETAIL
+function openProduct(id) {
+  const p = products[id];
+  const modal = document.getElementById('productModal');
+  const content = document.getElementById('modalContent');
+
+  const related = products.filter(rp => rp.id !== id).slice(0,4);
+
+  content.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;">
+      <!-- LEFT: IMAGE -->
+      <div style="background:var(--surface);display:flex;align-items:center;justify-content:center;min-height:400px;position:relative;">
+        <span style="font-size:120px;">${p.emoji}</span>
+        ${p.badge === 'hot' ? '<div class="badge-hot" style="top:16px;left:16px;">🔥 HOT</div>' : ''}
+        ${p.badge === 'new' ? '<div class="badge-new" style="top:16px;left:16px;">✨ NEW</div>' : ''}
+        <button onclick="closeModal()" style="position:absolute;top:16px;right:16px;background:rgba(0,0,0,0.5);border:1px solid var(--border);color:var(--text-secondary);width:36px;height:36px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;">✕</button>
+      </div>
+
+      <!-- RIGHT: INFO -->
+      <div style="padding:32px;overflow-y:auto;max-height:90vh;">
+        <div style="margin-bottom:16px;">
+          <span class="tag">${p.category.toUpperCase()}</span>
+        </div>
+        <h2 style="font-size:22px;font-weight:700;line-height:1.3;margin-bottom:12px;">${p.name}</h2>
+        
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px;">
+          <span style="color:#f59e0b;font-size:16px;">${'★'.repeat(Math.floor(p.rating))}${'☆'.repeat(5-Math.floor(p.rating))}</span>
+          <span style="font-family:'Space Mono',monospace;font-size:12px;color:var(--text-muted);">${p.rating} (${p.reviews} avaliações)</span>
+        </div>
+
+        <div class="divider-gradient" style="margin-bottom:20px;"></div>
+
+        <div style="margin-bottom:8px;">
+          <span style="font-family:'Space Mono',monospace;font-size:32px;color:white;">R$ ${p.price.toLocaleString('pt-BR')}</span>
+          <span style="background:var(--red);font-family:'Space Mono',monospace;font-size:12px;padding:4px 10px;margin-left:10px;font-weight:700;">-${p.discount}%</span>
+        </div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--text-muted);text-decoration:line-through;margin-bottom:4px;">R$ ${p.oldPrice.toLocaleString('pt-BR')}</div>
+        <div style="font-size:13px;color:#10b981;margin-bottom:20px;">✓ Você economiza R$ ${(p.oldPrice - p.price).toLocaleString('pt-BR')}</div>
+
+        <div style="background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.15);padding:12px;margin-bottom:20px;font-size:13px;color:#10b981;font-family:'Space Mono',monospace;letter-spacing:1px;">
+          ✓ FRETE GRÁTIS — Entrega em 2-4 dias úteis
+        </div>
+
+        <div style="margin-bottom:20px;">
+          <div style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);margin-bottom:8px;">QUANTIDADE</div>
+          <div style="display:flex;align-items:center;gap:0;">
+            <button class="qty-btn" style="border-right:none;" onclick="updateQtyModal(-1)">−</button>
+            <div class="qty-btn" style="pointer-events:none;font-size:16px;font-weight:700;width:50px;justify-content:center;" id="modalQty">1</div>
+            <button class="qty-btn" style="border-left:none;" onclick="updateQtyModal(1)">+</button>
+            <span style="margin-left:12px;font-size:12px;color:var(--text-muted);font-family:'Space Mono',monospace;">${p.stock} disponíveis</span>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:24px;">
+          <button class="btn-primary" style="justify-content:center;" onclick="addToCart('${p.name}');closeModal();">+ Adicionar ao Carrinho</button>
+          <button class="btn-danger" style="justify-content:center;" onclick="buyNow('${p.name}')">⚡ Comprar Agora</button>
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div style="margin-bottom:20px;">
+          <div style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);margin-bottom:8px;">DESCRIÇÃO</div>
+          <p style="font-size:14px;color:var(--text-secondary);line-height:1.7;">${p.desc}</p>
+        </div>
+
+        <!-- WALLET INFO -->
+        <div style="background:var(--surface);border:1px solid var(--border);padding:16px;">
+          <div style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--text-muted);margin-bottom:8px;">PAGAR COM CARTEIRA VLTX</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:14px;color:var(--text-secondary);">Seu saldo: <span style="color:var(--accent);font-family:'Space Mono',monospace;">R$ 1.250</span></div>
+            <div style="font-size:12px;font-family:'Space Mono',monospace;color:${p.price <= 1250 ? '#10b981' : 'var(--red-bright)'};">${p.price <= 1250 ? '✓ SALDO SUFICIENTE' : '⚠ SALDO INSUFICIENTE'}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RELATED PRODUCTS -->
+    <div style="padding:24px;border-top:1px solid var(--border);">
+      <div style="font-size:11px;font-family:'Space Mono',monospace;letter-spacing:3px;color:var(--text-muted);margin-bottom:16px;">PRODUTOS RELACIONADOS</div>
+      <div class="scroll-row" style="display:flex;gap:12px;">
+        ${related.map(rp => `
+          <div style="background:var(--surface);border:1px solid var(--border);padding:16px;min-width:160px;cursor:pointer;flex-shrink:0;transition:border-color .2s;" onclick="openProduct(${rp.id})" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+            <div style="font-size:36px;text-align:center;margin-bottom:8px;">${rp.emoji}</div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px;line-height:1.3;">${rp.name.substring(0,30)}...</div>
+            <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--accent);">R$ ${rp.price.toLocaleString('pt-BR')}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+let modalQty = 1;
+function updateQtyModal(delta) {
+  modalQty = Math.max(1, modalQty + delta);
+  document.getElementById('modalQty').textContent = modalQty;
+}
+
+function closeModal() {
+  document.getElementById('productModal').classList.remove('open');
+  document.body.style.overflow = '';
+  modalQty = 1;
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('productModal')) closeModal();
+}
+
+// ═══════════════════════════════════════════════════════════
+// [JS-CART] Carrinho lateral
+// ───────────────────────────────────────────────────────────
+// toggleCart()       → abre/fecha #cartSidebar + overlay
+// updateQty(btn,d)   → incrementa/decrementa qty no carrinho
+// addToCart(name)    → incrementa badge + toast
+// buyNow(name)       → mock de compra imediata via carteira
+// checkout()         → mock de finalização do pedido
+// ═══════════════════════════════════════════════════════════
+// CART
+let cartOpen = false;
+function toggleCart() {
+  cartOpen = !cartOpen;
+  document.getElementById('cartSidebar').classList.toggle('open', cartOpen);
+  document.getElementById('cartOverlay').classList.toggle('open', cartOpen);
+  document.body.style.overflow = cartOpen ? 'hidden' : '';
+}
+
+function updateQty(btn, delta) {
+  const container = btn.parentElement;
+  const display = container.children[1];
+  let val = parseInt(display.textContent) + delta;
+  if (val < 1) val = 1;
+  display.textContent = val;
+}
+
+function addToCart(name) {
+  const count = document.getElementById('cartCount');
+  count.textContent = parseInt(count.textContent) + 1;
+  showToast(`✓ "${name.substring(0,20)}..." adicionado ao carrinho`);
+}
+
+function buyNow(name) {
+  closeModal();
+  showToast(`⚡ Processando compra de "${name.substring(0,20)}..."...`);
+  setTimeout(() => showToast('✓ Pagamento confirmado via Carteira VLTX!'), 2000);
+}
+
+function checkout() {
+  toggleCart();
+  showToast('⚡ Redirecionando para pagamento...');
+  setTimeout(() => showToast('✓ Pedido confirmado! Acompanhe em Minhas Compras.'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// [JS-NAV] Navegação e menu do usuário
+// ───────────────────────────────────────────────────────────
+// toggleUserMenu()   → abre/fecha .user-dropdown
+// showPage(page)     → exibe page-{page}, oculta as demais
+//                      páginas válidas: home|dashboard|sell|
+//                                       orders|wallet|profile
+// ═══════════════════════════════════════════════════════════
+// USER MENU
+let menuOpen = false;
+function toggleUserMenu() {
+  menuOpen = !menuOpen;
+  document.getElementById('userDropdown').classList.toggle('open', menuOpen);
+}
+document.addEventListener('click', (e) => {
+  if (!document.getElementById('userBtn').contains(e.target)) {
+    menuOpen = false;
+    document.getElementById('userDropdown').classList.remove('open');
+  }
+});
+
+// PAGE NAVIGATION
+function showPage(page) {
+  const pages = ['home','dashboard','sell','orders','wallet','profile'];
+  pages.forEach(p => {
+    const el = document.getElementById(`page-${p}`);
+    if (el) el.style.display = p === page ? '' : 'none';
+  });
+  window.scrollTo(0,0);
+  menuOpen = false;
+  document.getElementById('userDropdown').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+// [JS-CATEGORY] Filtro de categorias (Home)
+// filterCategory(cat) → atualiza .active nos chips
+//                        chama renderProducts(cat)
+// ═══════════════════════════════════════════════════════════
+// CATEGORY FILTER
+function filterCategory(cat) {
+  document.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  renderProducts(cat);
+}
+
+// ═══════════════════════════════════════════════════════════
+// [JS-UTILS] Utilitários
+// scrollToProducts() → scroll suave até #productsSection
+// showToast(msg)     → exibe #toast por 3 segundos
+// ═══════════════════════════════════════════════════════════
+// SCROLL TO PRODUCTS
+function scrollToProducts() {
+  document.getElementById('productsSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+// TOAST
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════════════════════════════
+// [JS-COUNTDOWN] Contador regressivo do Flash Sale
+// startCountdown()   → inicia setInterval a cada 1s
+// updateCountdown()  → decrementa HH:MM:SS no #countdown
+// ═══════════════════════════════════════════════════════════
+// COUNTDOWN TIMER
+function startCountdown() {
+  setInterval(updateCountdown, 1000);
+}
+function updateCountdown() {
+  const el = document.getElementById('countdown');
+  let [h,m,s] = el.textContent.split(':').map(Number);
+  s--;
+  if (s < 0) { s = 59; m--; }
+  if (m < 0) { m = 59; h--; }
+  if (h < 0) { h = 23; m = 59; s = 59; }
+  el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+setInterval(updateCountdown, 1000);
+
+// ═══════════════════════════════════════════════════════════
+// [JS-INIT] Inicialização (executada por enterApp() pós-login)
+// renderProducts() e startCountdown() são chamados lá.
+// Nada roda automaticamente ao carregar a página —
+// o usuário precisa autenticar primeiro.
+// ═══════════════════════════════════════════════════════════
+// INIT — only called after login via enterApp()
+// renderProducts() and startCountdown() called by enterApp()
+</script>
+</div><!-- end #app -->
+</body>
+</html>
