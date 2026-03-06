@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
+import { ProfilePageComponent } from './features/profile/profile.page';
 
 describe('App routes', () => {
   beforeEach(async () => {
@@ -28,5 +29,17 @@ describe('App routes', () => {
 
     expect(router.url).toBe('/');
     expect(harness.routeNativeElement?.textContent).toContain('COMPRE');
+  });
+
+  it('should configure /dashboard/profile to load ProfilePageComponent', async () => {
+    const dashboardRoute = routes.find((route) => route.path === 'dashboard');
+    const profileRoute = dashboardRoute?.children?.find((route) => route.path === 'profile');
+
+    expect(profileRoute).toBeDefined();
+    expect(profileRoute?.loadComponent).toBeDefined();
+
+    const loadedComponent = await profileRoute?.loadComponent?.();
+
+    expect(loadedComponent).toBe(ProfilePageComponent);
   });
 });

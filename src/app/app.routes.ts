@@ -27,7 +27,7 @@ export const routes: Routes = [
       {
         path: 'profile',
         loadComponent: () =>
-          import('./features/dashboard-home/dashboard-home.page').then((m) => m.DashboardHomePageComponent)
+          import('./features/profile/profile.page').then((m) => m.ProfilePageComponent)
       }
     ]
   },
