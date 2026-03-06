@@ -47,3 +47,8 @@ body {
 ::-webkit-scrollbar-thumb {
   background: var(--purple);
 }
+
+.vltx-dialog-panel .mat-mdc-dialog-container .mdc-dialog__surface {
+  background: transparent;
+  box-shadow: none;
+}

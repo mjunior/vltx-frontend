@@ -1,0 +1,28 @@
+<section class="w-full">
+  <header class="mb-6 flex items-end justify-between gap-4">
+    <div>
+      <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Vendedor</p>
+      <h1 class="mt-2 font-['Bebas_Neue'] text-5xl tracking-[0.09em] text-white md:text-6xl">Meus Produtos</h1>
+    </div>
+    <button
+      type="button"
+      (click)="openNewProductModal()"
+      class="border border-border bg-surface px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.16em] text-text-secondary transition hover:border-purple hover:text-accent"
+    >
+      Novo Produto
+    </button>
+  </header>
+
+  <div class="w-full space-y-3">
+    @for (product of products(); track trackById($index, product)) {
+      <app-product-hor-card
+        [icon]="product.icon"
+        [title]="product.title"
+        [meta]="product.meta"
+        [price]="product.price"
+        [statusLabel]="product.statusLabel"
+        [statusTone]="product.statusTone"
+      />
+    }
+  </div>
+</section>

@@ -1,0 +1,19 @@
+<section class="w-full">
+  <header class="mb-6">
+    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Comprador</p>
+    <h1 class="mt-2 font-['Bebas_Neue'] text-5xl tracking-[0.09em] text-white md:text-6xl">Minhas Compras</h1>
+  </header>
+
+  <div class="w-full space-y-3">
+    @for (order of orders; track trackById($index, order)) {
+      <app-product-hor-card
+        [icon]="order.icon"
+        [title]="order.title"
+        [meta]="order.meta"
+        [price]="order.price"
+        [statusLabel]="order.statusLabel"
+        [statusTone]="order.statusTone"
+      />
+    }
+  </div>
+</section>

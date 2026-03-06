@@ -24,21 +24,13 @@ const dashboardChildren: Routes = [
   },
   {
     path: 'products',
-    data: {
-      title: 'Cadastro de Produtos',
-      description: 'Area para gerenciar anuncios, estoque e publicacao de novos produtos.'
-    },
     loadComponent: () =>
-      import('./features/dashboard-placeholder/dashboard-placeholder.page').then((m) => m.DashboardPlaceholderPageComponent)
+      import('./features/dashboard-products/dashboard-products.page').then((m) => m.DashboardProductsPageComponent)
   },
   {
     path: 'orders',
-    data: {
-      title: 'Minhas Compras',
-      description: 'Acompanhe status de pedidos, historico e comprovantes em um unico painel.'
-    },
     loadComponent: () =>
-      import('./features/dashboard-placeholder/dashboard-placeholder.page').then((m) => m.DashboardPlaceholderPageComponent)
+      import('./features/dashboard-orders/dashboard-orders.page').then((m) => m.DashboardOrdersPageComponent)
   },
   {
     path: 'wallet',
