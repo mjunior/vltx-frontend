@@ -20,12 +20,23 @@
       </div>
 
       <a
-        routerLink="/login"
+        [routerLink]="accountRoute()"
         class="flex shrink-0 items-center gap-2 border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-purple hover:text-accent"
       >
         <span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-gradient text-[10px] font-bold text-white">M</span>
-        <span class="hidden md:inline">{{ profileLabel() }}</span>
+        <span class="hidden md:inline">{{ accountLabel() }}</span>
       </a>
+
+      @if (isAuthenticated()) {
+        <button
+          type="button"
+          (click)="onLogout()"
+          [disabled]="logoutSubmitting()"
+          class="shrink-0 border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-red hover:text-red-bright disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {{ logoutSubmitting() ? 'Saindo...' : 'Sair' }}
+        </button>
+      }
     </div>
 
     <div class="flex items-center gap-0 overflow-x-auto border-t border-border" style="scrollbar-width: none;">

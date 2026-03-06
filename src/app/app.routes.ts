@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { authChildGuard, authGuard } from './core/guards/auth.guard';
+import { loginRedirectGuard } from './core/guards/login-redirect.guard';
 
 export const routes: Routes = [
   {
@@ -7,6 +9,8 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard',
+    canActivate: [authGuard],
+    canActivateChild: [authChildGuard],
     loadComponent: () =>
       import('./shared/layouts/dashboard-layout/dashboard-layout.component').then((m) => m.DashboardLayoutComponent),
     children: [
@@ -29,6 +33,7 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    canActivate: [loginRedirectGuard],
     loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPageComponent)
   },
   {

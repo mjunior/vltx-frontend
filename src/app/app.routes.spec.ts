@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
@@ -6,7 +7,7 @@ import { routes } from './app.routes';
 describe('App routes', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes)]
+      providers: [provideRouter(routes), provideHttpClient()]
     });
   });
 

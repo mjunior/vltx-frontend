@@ -8,17 +8,21 @@
 
       <nav class="flex items-center gap-2">
         <a
-          routerLink="/login"
+          [routerLink]="accountRoute()"
           class="border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-purple hover:text-accent"
         >
-          Login
+          {{ accountLabel() }}
         </a>
-        <a
-          routerLink="/dashboard/profile"
-          class="border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-purple hover:text-accent"
-        >
-          Profile
-        </a>
+        @if (isAuthenticated()) {
+          <button
+            type="button"
+            (click)="onLogout()"
+            [disabled]="logoutSubmitting()"
+            class="border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-red hover:text-red-bright disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {{ logoutSubmitting() ? 'Saindo...' : 'Sair' }}
+          </button>
+        }
       </nav>
     </div>
   </header>
