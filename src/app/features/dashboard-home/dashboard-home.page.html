@@ -1,0 +1,23 @@
+<section class="border border-border bg-deep p-6 md:p-8">
+  <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Dashboard</p>
+  <h1 class="mt-3 font-['Bebas_Neue'] text-5xl tracking-[0.08em] text-white md:text-6xl">Area Interna</h1>
+  <p class="mt-4 max-w-2xl text-sm leading-7 text-text-secondary md:text-base">
+    Esta e a estrutura base do dashboard. Todas as rotas abaixo de <span class="font-mono text-text-primary">/dashboard</span>
+    usam o layout interno sem barra de categorias e sem busca.
+  </p>
+
+  <div class="mt-6 flex flex-wrap gap-3">
+    <a
+      routerLink="/dashboard/overview"
+      class="border border-border bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-text-secondary transition hover:border-purple hover:text-accent"
+    >
+      Ir para overview
+    </a>
+    <a
+      routerLink="/"
+      class="border border-border bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-text-secondary transition hover:border-purple hover:text-accent"
+    >
+      Voltar para home
+    </a>
+  </div>
+</section>

@@ -1,0 +1,31 @@
+<div class="min-h-screen bg-void text-text-primary">
+  <header class="fixed inset-x-0 top-0 z-50 border-b border-border bg-void/95 backdrop-blur-xl">
+    <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 py-3 md:px-6 md:py-4">
+      <a routerLink="/" class="flex shrink-0 items-center gap-2">
+        <span class="flex h-9 w-9 items-center justify-center bg-brand-gradient font-mono text-xs font-bold text-white">V</span>
+        <span class="bg-brand-gradient bg-clip-text font-['Bebas_Neue'] text-4xl tracking-[0.18em] text-transparent">VLTX</span>
+      </a>
+
+      <nav class="flex items-center gap-2">
+        <a
+          routerLink="/login"
+          class="border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-purple hover:text-accent"
+        >
+          Login
+        </a>
+        <a
+          routerLink="/dashboard/profile"
+          class="border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-purple hover:text-accent"
+        >
+          Profile
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="px-4 pb-8 pt-[96px] md:px-6 md:pt-[104px]">
+    <div class="mx-auto w-full max-w-[1440px]">
+      <router-outlet />
+    </div>
+  </main>
+</div>
