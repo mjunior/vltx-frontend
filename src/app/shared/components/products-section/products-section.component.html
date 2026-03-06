@@ -1,0 +1,31 @@
+<section id="products-section" class="mx-auto mt-6 w-full max-w-[1440px] px-4 pb-12 md:px-6">
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">{{ label() }}</p>
+      <h2 class="font-['Bebas_Neue'] text-5xl leading-[0.92] tracking-[0.04em] text-text-primary">{{ title() }}</h2>
+    </div>
+
+    <label class="flex items-center gap-2 font-mono text-xs text-text-muted">
+      Ordenar:
+      <select
+        [value]="selectedSort()"
+        (change)="sortChange.emit($any($event.target).value)"
+        class="border border-border bg-surface px-3 py-2 text-xs text-text-primary focus:border-purple focus:outline-none"
+      >
+        @for (option of sortOptions(); track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    @for (product of products(); track product.id) {
+      <app-ds-product-card [product]="product" />
+    }
+  </div>
+
+  <div class="mt-9 text-center">
+    <app-ds-button label="Carregar mais" variant="ghost" size="lg" />
+  </div>
+</section>

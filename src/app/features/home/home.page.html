@@ -1,0 +1,33 @@
+<app-public-layout [categories]="navCategories()">
+  <app-hero-section
+    [headline]="'Compre sem limites'"
+    [subtitle]="'Acesse os melhores produtos com proteção total de comprador. Pagamento via carteira interna com criptografia de ponta.'"
+    [stats]="heroStats()"
+    [featured]="featured()"
+    [secondaryHighlights]="highlights()"
+    (exploreClick)="onExploreProducts()"
+    (startSellingClick)="onStartSelling()"
+  />
+
+  <div class="border-y border-red/30 bg-[linear-gradient(90deg,#1a0000,#2d0010,#1a0000)] px-4 py-3 text-center md:px-6">
+    <div class="mx-auto flex w-full max-w-[1440px] items-center justify-center gap-4">
+      <span class="h-2 w-2 rounded-full bg-red-neon"></span>
+      <span class="font-mono text-[11px] uppercase tracking-[0.2em] text-red-bright">Flash Sale</span>
+      <span class="font-mono text-xs text-text-secondary">Termina em:</span>
+      <span class="font-mono text-base text-white">04:22:22</span>
+      <span class="font-mono text-xs text-text-muted">Até 70% OFF em itens selecionados</span>
+    </div>
+  </div>
+
+  <app-category-filter-bar
+    [categories]="categories()"
+    [activeId]="activeCategory()"
+    (categorySelect)="onCategorySelect($event)"
+  />
+
+  <app-products-section
+    [products]="products()"
+    [selectedSort]="selectedSort()"
+    (sortChange)="onSortChange($event)"
+  />
+</app-public-layout>

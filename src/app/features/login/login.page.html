@@ -1,0 +1,146 @@
+<main class="flex min-h-screen items-center justify-center bg-void p-4">
+  <section class="grid w-full max-w-6xl overflow-hidden border border-border bg-deep shadow-[0_20px_80px_rgba(0,0,0,0.45)] lg:grid-cols-[1.08fr_1fr]">
+    <aside class="relative overflow-hidden bg-[linear-gradient(160deg,#0e0018_0%,#180028_40%,#200010_70%,#0e000e_100%)] p-8 md:p-12">
+      <div class="absolute -left-16 -top-20 h-72 w-72 rounded-full bg-purple/20 blur-3xl"></div>
+      <div class="absolute -bottom-16 -right-10 h-64 w-64 rounded-full bg-red/20 blur-3xl"></div>
+
+      <div class="relative z-10 flex h-full flex-col justify-between gap-10">
+        <div>
+          <a routerLink="/" class="inline-flex items-center gap-3">
+            <span class="flex h-10 w-10 items-center justify-center bg-brand-gradient font-mono text-sm font-bold text-white">V</span>
+            <span class="font-['Bebas_Neue'] text-5xl tracking-[0.18em] text-transparent bg-brand-gradient bg-clip-text">VLTX</span>
+          </a>
+          <p class="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted">O Mercado das Sombras</p>
+        </div>
+
+        <div>
+          <h1 class="font-['Bebas_Neue'] text-[3.2rem] leading-[0.88] tracking-[0.04em] md:text-[4rem]">
+            COMPRE<br /><span class="text-accent">SEM</span><br /><span class="text-red-neon">LIMITES</span>
+          </h1>
+          <p class="mt-5 max-w-md text-base leading-7 text-text-secondary">
+            O marketplace mais premium do Brasil. Compre, venda e gerencie tudo em um só lugar.
+          </p>
+
+          <div class="mt-6 space-y-3">
+            <p class="flex items-center gap-3 text-sm text-text-secondary"><span class="inline-flex h-8 w-8 items-center justify-center border border-purple/30 bg-purple/15">🛡️</span>Proteção total ao comprador em 72h</p>
+            <p class="flex items-center gap-3 text-sm text-text-secondary"><span class="inline-flex h-8 w-8 items-center justify-center border border-purple/30 bg-purple/15">💳</span>Carteira interna com zero taxas</p>
+            <p class="flex items-center gap-3 text-sm text-text-secondary"><span class="inline-flex h-8 w-8 items-center justify-center border border-purple/30 bg-purple/15">⚡</span>Flash sales exclusivos toda semana</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6 border-t border-border pt-5">
+          <div>
+            <p class="font-['Bebas_Neue'] text-3xl text-accent">12.4K</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Produtos</p>
+          </div>
+          <div class="h-10 w-px bg-border"></div>
+          <div>
+            <p class="font-['Bebas_Neue'] text-3xl text-accent">3.2K</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Vendedores</p>
+          </div>
+          <div class="h-10 w-px bg-border"></div>
+          <div>
+            <p class="font-['Bebas_Neue'] text-3xl text-red-bright">98%</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Satisfação</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="bg-deep p-8 md:p-12">
+      <div class="mb-8 flex border-b border-border">
+        <button
+          type="button"
+          (click)="setTab('login')"
+          class="flex-1 border-b-2 px-3 py-3 font-mono text-[11px] uppercase tracking-[0.16em] transition"
+          [class.border-purple]="activeTab() === 'login'"
+          [class.text-accent]="activeTab() === 'login'"
+          [class.border-transparent]="activeTab() !== 'login'"
+          [class.text-text-muted]="activeTab() !== 'login'"
+        >Entrar</button>
+        <button
+          type="button"
+          (click)="setTab('register')"
+          class="flex-1 border-b-2 px-3 py-3 font-mono text-[11px] uppercase tracking-[0.16em] transition"
+          [class.border-purple]="activeTab() === 'register'"
+          [class.text-accent]="activeTab() === 'register'"
+          [class.border-transparent]="activeTab() !== 'register'"
+          [class.text-text-muted]="activeTab() !== 'register'"
+        >Criar Conta</button>
+      </div>
+
+      @if (activeTab() === 'login') {
+        <form class="space-y-4">
+          <label class="block space-y-2">
+            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">E-mail</span>
+            <input type="email" placeholder="seu@email.com" class="w-full border border-border bg-surface px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-purple focus:outline-none" />
+          </label>
+
+          <label class="block space-y-2">
+            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Senha</span>
+            <input type="password" placeholder="••••••••" class="w-full border border-border bg-surface px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-purple focus:outline-none" />
+          </label>
+
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 text-sm text-text-secondary"><input type="checkbox" class="accent-purple" />Lembrar de mim</label>
+            <a href="#" class="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-accent">Esqueci minha senha</a>
+          </div>
+
+          <button type="button" class="w-full bg-[linear-gradient(135deg,var(--purple),#5b21b6)] px-4 py-3 font-mono text-xs uppercase tracking-[0.18em] text-white">Entrar na Plataforma</button>
+
+          <div class="flex items-center gap-3">
+            <div class="h-px flex-1 bg-border"></div>
+            <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-text-muted">ou</span>
+            <div class="h-px flex-1 bg-border"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" class="border border-border bg-surface px-3 py-2 text-sm text-text-secondary hover:border-purple hover:text-accent">Google</button>
+            <button type="button" class="border border-border bg-surface px-3 py-2 text-sm text-text-secondary hover:border-purple hover:text-accent">Facebook</button>
+          </div>
+
+          <p class="text-center text-sm text-text-muted">Não tem conta? <button type="button" (click)="setTab('register')" class="font-semibold text-accent">Criar agora</button></p>
+        </form>
+      } @else {
+        <form class="space-y-4">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="block space-y-2">
+              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Nome</span>
+              <input type="text" placeholder="Seu nome" class="w-full border border-border bg-surface px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-purple focus:outline-none" />
+            </label>
+            <label class="block space-y-2">
+              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Sobrenome</span>
+              <input type="text" placeholder="Sobrenome" class="w-full border border-border bg-surface px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-purple focus:outline-none" />
+            </label>
+          </div>
+
+          <label class="block space-y-2">
+            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">E-mail</span>
+            <input type="email" placeholder="seu@email.com" class="w-full border border-border bg-surface px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-purple focus:outline-none" />
+          </label>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="block space-y-2">
+              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Senha</span>
+              <input type="password" placeholder="Min. 8 caracteres" class="w-full border border-border bg-surface px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-purple focus:outline-none" />
+            </label>
+            <label class="block space-y-2">
+              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Confirmar</span>
+              <input type="password" placeholder="Repetir senha" class="w-full border border-border bg-surface px-4 py-3 text-text-primary placeholder:text-text-muted focus:border-purple focus:outline-none" />
+            </label>
+          </div>
+
+          <label class="flex items-start gap-2 text-sm text-text-secondary"><input type="checkbox" class="mt-1 accent-purple" />Concordo com os termos de uso e política de privacidade.</label>
+
+          <button type="button" class="w-full bg-[linear-gradient(135deg,var(--purple),#5b21b6)] px-4 py-3 font-mono text-xs uppercase tracking-[0.18em] text-white">Criar minha conta</button>
+
+          <p class="text-center text-sm text-text-muted">Já tem conta? <button type="button" (click)="setTab('login')" class="font-semibold text-accent">Entrar</button></p>
+        </form>
+      }
+
+      <div class="mt-8 text-center">
+        <a routerLink="/" class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted hover:text-accent">← Voltar para vitrine</a>
+      </div>
+    </section>
+  </section>
+</main>

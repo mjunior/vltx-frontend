@@ -9,6 +9,7 @@ export interface ProductCardVm {
   rating: number;
   reviews: number;
   badge?: string;
+  stockLabel?: string;
 }
 
 @Component({

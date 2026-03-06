@@ -1,0 +1,46 @@
+<nav class="fixed inset-x-0 top-0 z-50 border-b border-border bg-void/95 backdrop-blur-xl">
+  <div class="mx-auto w-full max-w-[1440px] px-4 md:px-6">
+    <div class="flex items-center gap-3 py-3 md:gap-5 md:py-4">
+      <a routerLink="/" class="flex shrink-0 items-center gap-2">
+        <span class="flex h-9 w-9 items-center justify-center bg-brand-gradient font-mono text-xs font-bold text-white">V</span>
+        <span class="font-['Bebas_Neue'] text-4xl tracking-[0.18em] text-transparent bg-brand-gradient bg-clip-text">VLTX</span>
+      </a>
+
+      <div class="hidden flex-1 items-center md:flex">
+        <label class="flex w-full max-w-[640px] overflow-hidden border border-border bg-panel">
+          <input
+            type="text"
+            placeholder="Buscar produtos, marcas, categorias..."
+            class="w-full bg-transparent px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
+          />
+          <button type="button" class="bg-brand-gradient px-4 text-white" aria-label="Buscar">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          </button>
+        </label>
+      </div>
+
+      <a
+        routerLink="/login"
+        class="flex shrink-0 items-center gap-2 border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-purple hover:text-accent"
+      >
+        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand-gradient text-[10px] font-bold text-white">M</span>
+        <span class="hidden md:inline">{{ profileLabel() }}</span>
+      </a>
+    </div>
+
+    <div class="flex items-center gap-0 overflow-x-auto border-t border-border" style="scrollbar-width: none;">
+      @for (category of categories(); track category.id) {
+        <a
+          href="#"
+          class="shrink-0 border-r border-border px-4 py-3 font-mono text-[11px] uppercase tracking-[0.12em] text-text-secondary transition hover:text-accent"
+        >
+          {{ category.label }}
+        </a>
+      }
+      <div class="ml-auto flex shrink-0 items-center gap-2 px-4">
+        <span class="h-2 w-2 rounded-full bg-red-neon"></span>
+        <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-red-bright">Flash Sale Ativo</span>
+      </div>
+    </div>
+  </div>
+</nav>

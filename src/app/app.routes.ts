@@ -3,16 +3,14 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    pathMatch: 'full',
-    redirectTo: 'design-system'
+    loadComponent: () => import('./features/home/home.page').then((m) => m.HomePageComponent)
   },
   {
-    path: 'design-system',
-    loadComponent: () =>
-      import('./features/design-system/design-system.page').then((m) => m.DesignSystemPageComponent)
+    path: 'login',
+    loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPageComponent)
   },
   {
     path: '**',
-    redirectTo: 'design-system'
+    redirectTo: ''
   }
 ];

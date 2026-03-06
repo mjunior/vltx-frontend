@@ -1,0 +1,19 @@
+<div class="mx-auto mt-8 w-full max-w-[1440px] px-4 md:px-6">
+  <div class="flex gap-3 overflow-x-auto pb-2" style="scrollbar-width: none;">
+    @for (category of categories(); track category.id) {
+      <button
+        type="button"
+        (click)="categorySelect.emit(category.id)"
+        class="shrink-0 border px-4 py-2 font-mono text-xs uppercase tracking-[0.14em] transition"
+        [class.border-purple]="activeId() === category.id"
+        [class.bg-purple/20]="activeId() === category.id"
+        [class.text-accent]="activeId() === category.id"
+        [class.border-border]="activeId() !== category.id"
+        [class.bg-panel]="activeId() !== category.id"
+        [class.text-text-secondary]="activeId() !== category.id"
+      >
+        {{ category.icon }} {{ category.label }}
+      </button>
+    }
+  </div>
+</div>
