@@ -49,6 +49,44 @@ export interface CartResponse {
   };
 }
 
+export type CheckoutPaymentMethod = 'wallet';
+
+export interface CheckoutPayload {
+  checkout: {
+    payment_method: CheckoutPaymentMethod;
+  };
+}
+
+export interface OrderPreparationItem {
+  product_id: string;
+  quantity: number;
+  unit_price: string;
+  line_subtotal: string;
+}
+
+export interface OrderPreparation {
+  source_cart_id: string;
+  payment_method: CheckoutPaymentMethod;
+  currency: string;
+  total_items: number;
+  subtotal: string;
+  prepared_at: string;
+  items: OrderPreparationItem[];
+}
+
+export interface CheckoutResponse {
+  data: {
+    cart: BackendCart;
+    order_preparation: OrderPreparation;
+  };
+}
+
+export interface CheckoutResult {
+  success: boolean;
+  message?: string;
+  response?: CheckoutResponse;
+}
+
 export interface CartRollbackToken {
   productId: string;
   previousQuantity: number;

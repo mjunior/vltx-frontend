@@ -1,19 +1,26 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { CartFacadeService } from '../../../core/cart/cart-facade.service';
 import { CartStateService } from '../../../core/cart/cart-state.service';
+import { CartCheckoutDialogComponent } from '../cart-checkout-dialog/cart-checkout-dialog.component';
 import { CartDrawerComponent } from './cart-drawer.component';
 
 describe('CartDrawerComponent', () => {
   let fixture: ComponentFixture<CartDrawerComponent>;
   let cartState: CartStateService;
   let cartFacadeSpy: jasmine.SpyObj<CartFacadeService>;
+  let matDialogSpy: jasmine.SpyObj<MatDialog>;
 
   beforeEach(async () => {
     cartFacadeSpy = jasmine.createSpyObj<CartFacadeService>('CartFacadeService', ['incrementItem', 'decrementItem', 'removeItem']);
+    matDialogSpy = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
 
     await TestBed.configureTestingModule({
       imports: [CartDrawerComponent],
-      providers: [{ provide: CartFacadeService, useValue: cartFacadeSpy }]
+      providers: [
+        { provide: CartFacadeService, useValue: cartFacadeSpy },
+        { provide: MatDialog, useValue: matDialogSpy }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(CartDrawerComponent);
@@ -69,5 +76,28 @@ describe('CartDrawerComponent', () => {
     (buttons[0] as HTMLButtonElement).click();
 
     expect(cartFacadeSpy.incrementItem).toHaveBeenCalledWith('p-1');
+  });
+
+  it('should close drawer and open checkout modal', () => {
+    cartState.addItemOptimistic({
+      productId: 'p-1',
+      title: 'Produto A',
+      unitPrice: 20,
+      quantity: 1,
+      emoji: '📦'
+    });
+    cartState.openDrawer();
+    fixture.detectChanges();
+
+    const checkoutButton = fixture.nativeElement.querySelector('button[aria-label=\"Finalizar compra\"]') as HTMLButtonElement;
+    checkoutButton.click();
+
+    expect(cartState.isDrawerOpen()).toBeFalse();
+    expect(matDialogSpy.open).toHaveBeenCalledWith(
+      CartCheckoutDialogComponent,
+      jasmine.objectContaining({
+        panelClass: 'vltx-dialog-panel'
+      })
+    );
   });
 });

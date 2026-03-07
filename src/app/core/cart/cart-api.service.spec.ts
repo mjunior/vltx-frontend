@@ -60,4 +60,30 @@ describe('CartApiService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush({ data: { cart: { id: 'c1', total_items: 0, subtotal: '0.00', items: [] } } });
   });
+
+  it('should call POST /cart/checkout with wallet payment method', () => {
+    service.checkout('wallet').subscribe();
+
+    const req = httpMock.expectOne('http://localhost:3000/cart/checkout');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      checkout: {
+        payment_method: 'wallet'
+      }
+    });
+    req.flush({
+      data: {
+        cart: { id: 'c1', total_items: 1, subtotal: '10.00', items: [] },
+        order_preparation: {
+          source_cart_id: 'c1',
+          payment_method: 'wallet',
+          currency: 'BRL',
+          total_items: 1,
+          subtotal: '10.00',
+          prepared_at: '2026-03-07T21:01:00Z',
+          items: []
+        }
+      }
+    });
+  });
 });

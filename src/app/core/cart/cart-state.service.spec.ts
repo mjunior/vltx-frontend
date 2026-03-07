@@ -100,4 +100,16 @@ describe('CartStateService', () => {
     expect(service.items()[0].title).toBe('Produto do Backend');
     expect(service.items()[0].emoji).toBe('🎧');
   });
+
+  it('should clear local cart state and close drawer', () => {
+    service.addItemOptimistic({ productId: 'p-1', title: 'Produto', unitPrice: 10, quantity: 2 });
+    service.openDrawer();
+
+    service.clearCart();
+
+    expect(service.items().length).toBe(0);
+    expect(service.totalQuantity()).toBe(0);
+    expect(service.subtotal()).toBe(0);
+    expect(service.isDrawerOpen()).toBeFalse();
+  });
 });

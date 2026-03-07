@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiConfigService } from '../config/api-config.service';
-import { CartResponse } from './cart.models';
+import { CartResponse, CheckoutPaymentMethod, CheckoutResponse } from './cart.models';
 
 @Injectable({
   providedIn: 'root'
@@ -35,5 +35,13 @@ export class CartApiService {
 
   removeItem(cartItemId: string): Observable<CartResponse> {
     return this.http.delete<CartResponse>(this.apiConfig.buildUrl(`/cart/items/${cartItemId}`));
+  }
+
+  checkout(paymentMethod: CheckoutPaymentMethod): Observable<CheckoutResponse> {
+    return this.http.post<CheckoutResponse>(this.apiConfig.buildUrl('/cart/checkout'), {
+      checkout: {
+        payment_method: paymentMethod
+      }
+    });
   }
 }

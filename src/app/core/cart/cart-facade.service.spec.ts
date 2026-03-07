@@ -37,7 +37,13 @@ describe('CartFacadeService', () => {
   let authSessionStub: { isAuthenticated: boolean };
 
   beforeEach(() => {
-    cartApiSpy = jasmine.createSpyObj<CartApiService>('CartApiService', ['ensureCart', 'addItem', 'updateItem', 'removeItem']);
+    cartApiSpy = jasmine.createSpyObj<CartApiService>('CartApiService', [
+      'ensureCart',
+      'addItem',
+      'updateItem',
+      'removeItem',
+      'checkout'
+    ]);
     cartStateSpy = jasmine.createSpyObj<CartStateService>('CartStateService', [
       'addItemOptimistic',
       'openDrawer',
@@ -48,7 +54,8 @@ describe('CartFacadeService', () => {
       'incrementQty',
       'decrementQty',
       'removeItem',
-      'toggleDrawer'
+      'toggleDrawer',
+      'clearCart'
     ], {
       isDrawerOpen: signal(false).asReadonly()
     });
@@ -211,5 +218,69 @@ describe('CartFacadeService', () => {
       })
     );
     expect(cartApiSpy.ensureCart).toHaveBeenCalled();
+  });
+
+  it('should checkout with wallet and return success result', (done) => {
+    authSessionStub.isAuthenticated = true;
+    cartApiSpy.ensureCart.and.returnValue(of(cartResponse));
+    cartApiSpy.checkout.and.returnValue(
+      of({
+        data: {
+          cart: cartResponse.data.cart,
+          order_preparation: {
+            source_cart_id: 'cart-1',
+            payment_method: 'wallet',
+            currency: 'BRL',
+            total_items: 1,
+            subtotal: '10.00',
+            prepared_at: '2026-03-07T21:01:00Z',
+            items: []
+          }
+        }
+      })
+    );
+
+    service.checkoutWithWallet().subscribe((result) => {
+      expect(result.success).toBeTrue();
+      expect(cartApiSpy.checkout).toHaveBeenCalledWith('wallet');
+      expect(cartStateSpy.clearCart).toHaveBeenCalled();
+      done();
+    });
+  });
+
+  it('should map 422 checkout error to contextual message', (done) => {
+    authSessionStub.isAuthenticated = true;
+    cartApiSpy.ensureCart.and.returnValue(of(cartResponse));
+    cartApiSpy.checkout.and.returnValue(throwError(() => new HttpErrorResponse({ status: 422 })));
+
+    service.checkoutWithWallet().subscribe((result) => {
+      expect(result.success).toBeFalse();
+      expect(result.message).toContain('Não foi possível finalizar a compra com carteira');
+      done();
+    });
+  });
+
+  it('should map 404 checkout error to no active cart message', (done) => {
+    authSessionStub.isAuthenticated = true;
+    cartApiSpy.ensureCart.and.returnValue(of(cartResponse));
+    cartApiSpy.checkout.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+    service.checkoutWithWallet().subscribe((result) => {
+      expect(result.success).toBeFalse();
+      expect(result.message).toContain('Nenhum carrinho ativo');
+      done();
+    });
+  });
+
+  it('should map 401 checkout error to session-invalid message', (done) => {
+    authSessionStub.isAuthenticated = true;
+    cartApiSpy.ensureCart.and.returnValue(of(cartResponse));
+    cartApiSpy.checkout.and.returnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+
+    service.checkoutWithWallet().subscribe((result) => {
+      expect(result.success).toBeFalse();
+      expect(result.message).toContain('Sessão inválida');
+      done();
+    });
   });
 });

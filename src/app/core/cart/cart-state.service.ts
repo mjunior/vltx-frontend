@@ -120,6 +120,11 @@ export class CartStateService {
     this.itemsState.update((items) => items.filter((item) => item.productId !== productId));
   }
 
+  clearCart(): void {
+    this.itemsState.set([]);
+    this.drawerOpenState.set(false);
+  }
+
   private toNumber(value: string): number {
     const parsed = Number.parseFloat(value);
     return Number.isNaN(parsed) ? 0 : parsed;

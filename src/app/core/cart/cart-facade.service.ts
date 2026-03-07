@@ -3,9 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
-import { catchError, finalize, mapTo, shareReplay, switchMap, tap } from 'rxjs/operators';
+import { catchError, finalize, map, mapTo, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { AuthSessionService } from '../auth/auth-session.service';
-import { AddToCartPayload, CartResponse } from './cart.models';
+import { AddToCartPayload, BackendCart, CartResponse, CheckoutResponse, CheckoutResult } from './cart.models';
 import { CartApiService } from './cart-api.service';
 import { CartStateService } from './cart-state.service';
 
@@ -113,6 +113,30 @@ export class CartFacadeService {
     });
   }
 
+  checkoutWithWallet(): Observable<CheckoutResult> {
+    if (!this.handleAuthenticated(this.router.url ?? '/')) {
+      return of({ success: false, message: 'Efetue login para finalizar a compra.' });
+    }
+
+    return this.ensureCartLoaded$().pipe(
+      switchMap(() => this.cartApi.checkout('wallet')),
+      map((response) => {
+        this.cartState.clearCart();
+        this.cartLoaded = false;
+        return {
+          success: true,
+          response
+        };
+      }),
+      catchError((error: unknown) =>
+        of({
+          success: false,
+          message: this.mapCheckoutError(error)
+        })
+      )
+    );
+  }
+
   private ensureCartLoaded$(): Observable<void> {
     if (this.cartLoaded) {
       return of(void 0);
@@ -132,9 +156,27 @@ export class CartFacadeService {
     return this.ensureCartInFlight$;
   }
 
-  private applyBackendCart(response: CartResponse): void {
+  private applyBackendCart(response: CartResponse | CheckoutResponse | { data: { cart: BackendCart } }): void {
     this.cartState.setFromBackendCart(response.data.cart);
     this.cartLoaded = true;
+  }
+
+  private mapCheckoutError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) {
+        return 'Sessão inválida. Faça login novamente para concluir o checkout.';
+      }
+
+      if (error.status === 404) {
+        return 'Nenhum carrinho ativo foi encontrado para concluir esta compra.';
+      }
+
+      if (error.status === 422) {
+        return 'Não foi possível finalizar a compra com carteira. Verifique o carrinho e tente novamente.';
+      }
+    }
+
+    return 'Não foi possível concluir o checkout no momento. Tente novamente em instantes.';
   }
 
   private ensureRollbackSnapshot(productId: string): void {
