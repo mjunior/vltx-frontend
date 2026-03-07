@@ -21,6 +21,9 @@ export class CartFacadeService {
 
   private cartLoaded = false;
   private ensureCartInFlight$: Observable<void> | null = null;
+  private readonly quantityUpdateDebounceMs = 300;
+  private readonly pendingQuantityUpdateTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly pendingQuantityRollbackSnapshots = new Map<string, ReturnType<CartStateService['createSnapshot']>>();
 
   addProduct(payload: AddToCartPayload, sourceUrl?: string): void {
     if (!this.handleAuthenticated(sourceUrl)) {
@@ -49,17 +52,9 @@ export class CartFacadeService {
       return;
     }
 
-    const snapshot = this.cartState.createSnapshot();
-    const nextQuantity = current.quantity + 1;
+    this.ensureRollbackSnapshot(productId);
     this.cartState.incrementQty(productId);
-
-    this.cartApi.updateItem(current.cartItemId, nextQuantity).subscribe({
-      next: (response) => this.applyBackendCart(response),
-      error: (error: unknown) => {
-        this.cartState.restoreSnapshot(snapshot);
-        this.handleError(error, 'update');
-      }
-    });
+    this.scheduleDebouncedQuantityUpdate(productId, current.cartItemId);
   }
 
   decrementItem(productId: string): void {
@@ -73,17 +68,9 @@ export class CartFacadeService {
       return;
     }
 
-    const snapshot = this.cartState.createSnapshot();
-    const nextQuantity = current.quantity - 1;
+    this.ensureRollbackSnapshot(productId);
     this.cartState.decrementQty(productId);
-
-    this.cartApi.updateItem(current.cartItemId, nextQuantity).subscribe({
-      next: (response) => this.applyBackendCart(response),
-      error: (error: unknown) => {
-        this.cartState.restoreSnapshot(snapshot);
-        this.handleError(error, 'update');
-      }
-    });
+    this.scheduleDebouncedQuantityUpdate(productId, current.cartItemId);
   }
 
   removeItem(productId: string): void {
@@ -92,6 +79,7 @@ export class CartFacadeService {
       return;
     }
 
+    this.clearPendingQuantityUpdate(productId);
     const snapshot = this.cartState.createSnapshot();
     this.cartState.removeItem(productId);
 
@@ -147,6 +135,53 @@ export class CartFacadeService {
   private applyBackendCart(response: CartResponse): void {
     this.cartState.setFromBackendCart(response.data.cart);
     this.cartLoaded = true;
+  }
+
+  private ensureRollbackSnapshot(productId: string): void {
+    if (!this.pendingQuantityRollbackSnapshots.has(productId)) {
+      this.pendingQuantityRollbackSnapshots.set(productId, this.cartState.createSnapshot());
+    }
+  }
+
+  private scheduleDebouncedQuantityUpdate(productId: string, fallbackCartItemId: string): void {
+    this.clearPendingQuantityUpdate(productId);
+
+    const timerId = setTimeout(() => {
+      this.flushDebouncedQuantityUpdate(productId, fallbackCartItemId);
+    }, this.quantityUpdateDebounceMs);
+
+    this.pendingQuantityUpdateTimers.set(productId, timerId);
+  }
+
+  private flushDebouncedQuantityUpdate(productId: string, fallbackCartItemId: string): void {
+    this.pendingQuantityUpdateTimers.delete(productId);
+
+    const item = this.cartState.findByProductId(productId);
+    const cartItemId = item?.cartItemId ?? fallbackCartItemId;
+    if (!item || !cartItemId) {
+      this.pendingQuantityRollbackSnapshots.delete(productId);
+      return;
+    }
+
+    const rollbackSnapshot = this.pendingQuantityRollbackSnapshots.get(productId) ?? this.cartState.createSnapshot();
+    this.pendingQuantityRollbackSnapshots.delete(productId);
+
+    this.cartApi.updateItem(cartItemId, item.quantity).subscribe({
+      next: (response) => this.applyBackendCart(response),
+      error: (error: unknown) => {
+        this.cartState.restoreSnapshot(rollbackSnapshot);
+        this.handleError(error, 'update');
+      }
+    });
+  }
+
+  private clearPendingQuantityUpdate(productId: string): void {
+    const currentTimer = this.pendingQuantityUpdateTimers.get(productId);
+    if (currentTimer) {
+      clearTimeout(currentTimer);
+      this.pendingQuantityUpdateTimers.delete(productId);
+    }
+    this.pendingQuantityRollbackSnapshots.delete(productId);
   }
 
   private handleAuthenticated(sourceUrl?: string): boolean {

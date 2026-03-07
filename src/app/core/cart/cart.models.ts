@@ -23,6 +23,15 @@ export interface BackendCartItem {
   line_subtotal: string;
   title?: string;
   emoji?: string;
+  product?: {
+    id?: string;
+    title?: string;
+    description?: string;
+    price?: string;
+    stock_quantity?: number;
+    active?: boolean;
+    emoji?: string;
+  };
 }
 
 export interface BackendCart {

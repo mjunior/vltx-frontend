@@ -30,10 +30,10 @@ export class CartStateService {
       cart.items.map((item) => ({
         productId: item.product_id,
         cartItemId: item.id,
-        title: item.title?.trim() ? item.title : 'Não informado',
+        title: item.product?.title?.trim() || item.title?.trim() || 'Não informado',
         unitPrice: this.toNumber(item.unit_price),
         quantity: item.quantity,
-        emoji: item.emoji ?? '📦'
+        emoji: item.product?.emoji ?? item.emoji ?? '📦'
       }))
     );
   }

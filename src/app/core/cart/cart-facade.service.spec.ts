@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -114,24 +114,74 @@ describe('CartFacadeService', () => {
     );
   });
 
-  it('should update quantity optimistically and sync backend cart', () => {
+  it('should update quantity optimistically and sync backend cart', fakeAsync(() => {
     authSessionStub.isAuthenticated = true;
-    cartStateSpy.findByProductId.and.returnValue({
-      productId: 'p-1',
-      cartItemId: 'ci-1',
-      title: 'Produto',
-      unitPrice: 10,
-      quantity: 1,
-      emoji: '📦'
-    });
+    cartStateSpy.findByProductId.and.returnValues(
+      {
+        productId: 'p-1',
+        cartItemId: 'ci-1',
+        title: 'Produto',
+        unitPrice: 10,
+        quantity: 1,
+        emoji: '📦'
+      },
+      {
+        productId: 'p-1',
+        cartItemId: 'ci-1',
+        title: 'Produto',
+        unitPrice: 10,
+        quantity: 2,
+        emoji: '📦'
+      }
+    );
     cartApiSpy.updateItem.and.returnValue(of(cartResponse));
 
     service.incrementItem('p-1');
+    tick(301);
 
     expect(cartStateSpy.incrementQty).toHaveBeenCalledWith('p-1');
     expect(cartApiSpy.updateItem).toHaveBeenCalledWith('ci-1', 2);
     expect(cartStateSpy.setFromBackendCart).toHaveBeenCalledWith(cartResponse.data.cart);
-  });
+  }));
+
+  it('should debounce rapid quantity updates into a single request', fakeAsync(() => {
+    authSessionStub.isAuthenticated = true;
+    cartStateSpy.findByProductId.and.returnValues(
+      {
+        productId: 'p-1',
+        cartItemId: 'ci-1',
+        title: 'Produto',
+        unitPrice: 10,
+        quantity: 1,
+        emoji: '📦'
+      },
+      {
+        productId: 'p-1',
+        cartItemId: 'ci-1',
+        title: 'Produto',
+        unitPrice: 10,
+        quantity: 2,
+        emoji: '📦'
+      },
+      {
+        productId: 'p-1',
+        cartItemId: 'ci-1',
+        title: 'Produto',
+        unitPrice: 10,
+        quantity: 3,
+        emoji: '📦'
+      }
+    );
+    cartApiSpy.updateItem.and.returnValue(of(cartResponse));
+
+    service.incrementItem('p-1');
+    tick(100);
+    service.incrementItem('p-1');
+    tick(301);
+
+    expect(cartApiSpy.updateItem).toHaveBeenCalledTimes(1);
+    expect(cartApiSpy.updateItem).toHaveBeenCalledWith('ci-1', 3);
+  }));
 
   it('should remove item optimistically and recover from 404', () => {
     authSessionStub.isAuthenticated = true;

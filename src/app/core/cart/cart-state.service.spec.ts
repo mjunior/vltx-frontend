@@ -75,4 +75,29 @@ describe('CartStateService', () => {
     expect(service.items()[0].title).toBe('Não informado');
     expect(service.subtotal()).toBe(500);
   });
+
+  it('should prioritize nested product object fields when present', () => {
+    service.setFromBackendCart({
+      id: 'cart-1',
+      total_items: 1,
+      subtotal: '250.00',
+      items: [
+        {
+          id: 'ci-1',
+          product_id: 'p-1',
+          quantity: 1,
+          unit_price: '250.00',
+          line_subtotal: '250.00',
+          product: {
+            id: 'p-1',
+            title: 'Produto do Backend',
+            emoji: '🎧'
+          }
+        }
+      ]
+    });
+
+    expect(service.items()[0].title).toBe('Produto do Backend');
+    expect(service.items()[0].emoji).toBe('🎧');
+  });
 });

@@ -1,5 +1,5 @@
 <div
-  class="fixed inset-0 z-[2990] bg-black/60 transition-opacity duration-300"
+  class="pointer-events-none fixed inset-0 z-[2990] bg-black/60 opacity-0 transition-opacity duration-300"
   [class.pointer-events-none]="!cartState.isDrawerOpen()"
   [class.opacity-0]="!cartState.isDrawerOpen()"
   [class.opacity-100]="cartState.isDrawerOpen()"
@@ -7,7 +7,7 @@
 ></div>
 
 <aside
-  class="fixed right-0 top-0 z-[3000] flex h-full w-[min(380px,95vw)] flex-col border-l border-border bg-deep shadow-[-20px_0_60px_rgba(0,0,0,0.6)] transition-transform duration-300"
+  class="fixed right-0 top-0 z-[3000] flex h-full w-[min(380px,95vw)] translate-x-full flex-col border-l border-border bg-deep shadow-[-20px_0_60px_rgba(0,0,0,0.6)] transition-transform duration-300"
   [class.translate-x-full]="!cartState.isDrawerOpen()"
   [class.translate-x-0]="cartState.isDrawerOpen()"
 >
