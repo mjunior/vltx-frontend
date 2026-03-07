@@ -52,3 +52,31 @@ body {
   background: transparent;
   box-shadow: none;
 }
+
+.mat-mdc-snack-bar-container.vltx-cart-error-snackbar {
+  --mdc-snackbar-container-color: #8b1d1d;
+  --mdc-snackbar-supporting-text-color: #fff3f3;
+  --mat-snack-bar-button-color: #ffd7d7;
+  border: 2px solid #ff4d4d;
+  box-shadow: 0 12px 30px rgba(220, 38, 38, 0.45);
+  background: #8b1d1d !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+
+.mat-mdc-snack-bar-container.vltx-cart-error-snackbar .mdc-snackbar__surface {
+  background: #8b1d1d !important;
+  opacity: 1 !important;
+}
+
+.mat-mdc-snack-bar-container.vltx-cart-error-snackbar .mdc-snackbar__label {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  font-weight: 700;
+}
+
+/* Keep snackbar overlays above cart drawer (z-[3000]) and any app fixed layers. */
+.cdk-overlay-container {
+  z-index: 5000 !important;
+}

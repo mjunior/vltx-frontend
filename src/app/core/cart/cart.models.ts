@@ -1,5 +1,6 @@
 export interface CartItem {
   productId: string;
+  cartItemId?: string;
   title: string;
   unitPrice: number;
   quantity: number;
@@ -14,10 +15,28 @@ export interface AddToCartPayload {
   emoji?: string;
 }
 
-export interface CartAddResult {
+export interface BackendCartItem {
+  id: string;
+  product_id: string;
+  quantity: number;
+  unit_price: string;
+  line_subtotal: string;
+  title?: string;
+  emoji?: string;
+}
+
+export interface BackendCart {
+  id: string;
+  created_at?: string;
+  updated_at?: string;
+  total_items: number;
+  subtotal: string;
+  items: BackendCartItem[];
+}
+
+export interface CartResponse {
   data: {
-    productId: string;
-    quantityAdded: number;
+    cart: BackendCart;
   };
 }
 

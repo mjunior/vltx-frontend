@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { AddToCartPayload, CartItem, CartRollbackToken } from './cart.models';
+import { AddToCartPayload, BackendCart, CartItem, CartRollbackToken } from './cart.models';
 
 @Injectable({
   providedIn: 'root'
@@ -25,6 +25,31 @@ export class CartStateService {
     this.drawerOpenState.update((open) => !open);
   }
 
+  setFromBackendCart(cart: BackendCart): void {
+    this.itemsState.set(
+      cart.items.map((item) => ({
+        productId: item.product_id,
+        cartItemId: item.id,
+        title: item.title?.trim() ? item.title : 'Não informado',
+        unitPrice: this.toNumber(item.unit_price),
+        quantity: item.quantity,
+        emoji: item.emoji ?? '📦'
+      }))
+    );
+  }
+
+  createSnapshot(): CartItem[] {
+    return this.itemsState().map((item) => ({ ...item }));
+  }
+
+  restoreSnapshot(snapshot: CartItem[]): void {
+    this.itemsState.set(snapshot.map((item) => ({ ...item })));
+  }
+
+  findByProductId(productId: string): CartItem | undefined {
+    return this.itemsState().find((item) => item.productId === productId);
+  }
+
   addItemOptimistic(payload: AddToCartPayload): CartRollbackToken {
     const quantityToAdd = payload.quantity ?? 1;
     let previousQuantity = 0;
@@ -42,6 +67,7 @@ export class CartStateService {
         ...items,
         {
           productId: payload.productId,
+          cartItemId: undefined,
           title: payload.title,
           unitPrice: payload.unitPrice,
           quantity: quantityToAdd,
@@ -92,5 +118,10 @@ export class CartStateService {
 
   removeItem(productId: string): void {
     this.itemsState.update((items) => items.filter((item) => item.productId !== productId));
+  }
+
+  private toNumber(value: string): number {
+    const parsed = Number.parseFloat(value);
+    return Number.isNaN(parsed) ? 0 : parsed;
   }
 }

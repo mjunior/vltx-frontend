@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { CartFacadeService } from '../../../core/cart/cart-facade.service';
 import { CartStateService } from '../../../core/cart/cart-state.service';
 import { CartItem } from '../../../core/cart/cart.models';
 
@@ -10,6 +11,7 @@ import { CartItem } from '../../../core/cart/cart.models';
 })
 export class CartDrawerComponent {
   readonly cartState = inject(CartStateService);
+  readonly cartFacade = inject(CartFacadeService);
 
   trackByProductId(_index: number, item: CartItem): string {
     return item.productId;

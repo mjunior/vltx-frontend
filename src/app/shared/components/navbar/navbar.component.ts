@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthSessionService } from '../../../core/auth/auth-session.service';
+import { CartFacadeService } from '../../../core/cart/cart-facade.service';
 import { CartStateService } from '../../../core/cart/cart-state.service';
 import { UserStateService } from '../../../core/state/user-state.service';
 
@@ -20,6 +21,7 @@ export interface NavCategoryLink {
 export class NavbarComponent {
   private readonly authSession = inject(AuthSessionService);
   private readonly userState = inject(UserStateService);
+  private readonly cartFacade = inject(CartFacadeService);
   private readonly cartState = inject(CartStateService);
   private readonly router = inject(Router);
 
@@ -32,7 +34,7 @@ export class NavbarComponent {
   readonly logoutSubmitting = signal(false);
 
   onCartToggle(): void {
-    this.cartState.toggleDrawer();
+    this.cartFacade.toggleDrawer();
   }
 
   onLogout(): void {

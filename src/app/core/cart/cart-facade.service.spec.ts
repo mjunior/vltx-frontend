@@ -1,3 +1,5 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
@@ -6,6 +8,25 @@ import { AuthSessionService } from '../auth/auth-session.service';
 import { CartApiService } from './cart-api.service';
 import { CartFacadeService } from './cart-facade.service';
 import { CartStateService } from './cart-state.service';
+
+const cartResponse = {
+  data: {
+    cart: {
+      id: 'cart-1',
+      total_items: 1,
+      subtotal: '10.00',
+      items: [
+        {
+          id: 'ci-1',
+          product_id: 'p-1',
+          quantity: 1,
+          unit_price: '10.00',
+          line_subtotal: '10.00'
+        }
+      ]
+    }
+  }
+};
 
 describe('CartFacadeService', () => {
   let service: CartFacadeService;
@@ -16,18 +37,27 @@ describe('CartFacadeService', () => {
   let authSessionStub: { isAuthenticated: boolean };
 
   beforeEach(() => {
-    cartApiSpy = jasmine.createSpyObj<CartApiService>('CartApiService', ['addItem']);
+    cartApiSpy = jasmine.createSpyObj<CartApiService>('CartApiService', ['ensureCart', 'addItem', 'updateItem', 'removeItem']);
     cartStateSpy = jasmine.createSpyObj<CartStateService>('CartStateService', [
       'addItemOptimistic',
       'openDrawer',
-      'rollbackItem',
+      'setFromBackendCart',
+      'createSnapshot',
+      'restoreSnapshot',
+      'findByProductId',
+      'incrementQty',
+      'decrementQty',
+      'removeItem',
       'toggleDrawer'
-    ]);
+    ], {
+      isDrawerOpen: signal(false).asReadonly()
+    });
     snackBarSpy = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate'], { url: '/product/p-1' });
     routerSpy.navigate.and.returnValue(Promise.resolve(true));
     authSessionStub = { isAuthenticated: false };
 
+    cartStateSpy.createSnapshot.and.returnValue([]);
     cartStateSpy.addItemOptimistic.and.returnValue({ productId: 'p-1', previousQuantity: 0 });
 
     TestBed.configureTestingModule({
@@ -52,24 +82,84 @@ describe('CartFacadeService', () => {
     expect(cartStateSpy.addItemOptimistic).not.toHaveBeenCalled();
   });
 
-  it('should keep optimistic state when backend succeeds', () => {
+  it('should ensure cart and sync backend cart on add success', () => {
     authSessionStub.isAuthenticated = true;
-    cartApiSpy.addItem.and.returnValue(of({ data: { productId: 'p-1', quantityAdded: 1 } }));
+    cartApiSpy.ensureCart.and.returnValue(of(cartResponse));
+    cartApiSpy.addItem.and.returnValue(of(cartResponse));
 
     service.addProduct({ productId: 'p-1', title: 'Produto', unitPrice: 10 });
 
-    expect(cartStateSpy.addItemOptimistic).toHaveBeenCalled();
-    expect(cartStateSpy.openDrawer).toHaveBeenCalled();
-    expect(cartStateSpy.rollbackItem).not.toHaveBeenCalled();
+    expect(cartApiSpy.ensureCart).toHaveBeenCalled();
+    expect(cartApiSpy.addItem).toHaveBeenCalledWith({ productId: 'p-1', quantity: 1 });
+    expect(cartStateSpy.setFromBackendCart).toHaveBeenCalledWith(cartResponse.data.cart);
   });
 
-  it('should rollback optimistic state when backend fails', () => {
+  it('should rollback and show specific message for add 422', () => {
     authSessionStub.isAuthenticated = true;
-    cartApiSpy.addItem.and.returnValue(throwError(() => new Error('mock')));
+    cartApiSpy.ensureCart.and.returnValue(of(cartResponse));
+    cartApiSpy.addItem.and.returnValue(throwError(() => new HttpErrorResponse({ status: 422 })));
 
     service.addProduct({ productId: 'p-1', title: 'Produto', unitPrice: 10 });
 
-    expect(cartStateSpy.rollbackItem).toHaveBeenCalled();
-    expect(snackBarSpy.open).toHaveBeenCalled();
+    expect(cartStateSpy.restoreSnapshot).toHaveBeenCalled();
+    expect(snackBarSpy.open).toHaveBeenCalledWith(
+      'Não foi possível adicionar este produto ao carrinho.',
+      'Fechar',
+      jasmine.objectContaining({
+        duration: 4500,
+        verticalPosition: 'top',
+        horizontalPosition: 'center',
+        panelClass: ['vltx-cart-error-snackbar']
+      })
+    );
+  });
+
+  it('should update quantity optimistically and sync backend cart', () => {
+    authSessionStub.isAuthenticated = true;
+    cartStateSpy.findByProductId.and.returnValue({
+      productId: 'p-1',
+      cartItemId: 'ci-1',
+      title: 'Produto',
+      unitPrice: 10,
+      quantity: 1,
+      emoji: '📦'
+    });
+    cartApiSpy.updateItem.and.returnValue(of(cartResponse));
+
+    service.incrementItem('p-1');
+
+    expect(cartStateSpy.incrementQty).toHaveBeenCalledWith('p-1');
+    expect(cartApiSpy.updateItem).toHaveBeenCalledWith('ci-1', 2);
+    expect(cartStateSpy.setFromBackendCart).toHaveBeenCalledWith(cartResponse.data.cart);
+  });
+
+  it('should remove item optimistically and recover from 404', () => {
+    authSessionStub.isAuthenticated = true;
+    cartStateSpy.findByProductId.and.returnValue({
+      productId: 'p-1',
+      cartItemId: 'ci-1',
+      title: 'Produto',
+      unitPrice: 10,
+      quantity: 1,
+      emoji: '📦'
+    });
+    cartApiSpy.removeItem.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    cartApiSpy.ensureCart.and.returnValue(of(cartResponse));
+
+    service.removeItem('p-1');
+
+    expect(cartStateSpy.removeItem).toHaveBeenCalledWith('p-1');
+    expect(cartStateSpy.restoreSnapshot).toHaveBeenCalled();
+    expect(snackBarSpy.open).toHaveBeenCalledWith(
+      'Item não está mais disponível no carrinho.',
+      'Fechar',
+      jasmine.objectContaining({
+        duration: 4500,
+        verticalPosition: 'top',
+        horizontalPosition: 'center',
+        panelClass: ['vltx-cart-error-snackbar']
+      })
+    );
+    expect(cartApiSpy.ensureCart).toHaveBeenCalled();
   });
 });

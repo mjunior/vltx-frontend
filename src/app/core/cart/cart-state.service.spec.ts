@@ -53,4 +53,26 @@ describe('CartStateService', () => {
     service.closeDrawer();
     expect(service.isDrawerOpen()).toBeFalse();
   });
+
+  it('should hydrate items from backend cart payload', () => {
+    service.setFromBackendCart({
+      id: 'cart-1',
+      total_items: 2,
+      subtotal: '500.00',
+      items: [
+        {
+          id: 'ci-1',
+          product_id: 'p-1',
+          quantity: 2,
+          unit_price: '250.00',
+          line_subtotal: '500.00'
+        }
+      ]
+    });
+
+    expect(service.items().length).toBe(1);
+    expect(service.items()[0].cartItemId).toBe('ci-1');
+    expect(service.items()[0].title).toBe('Não informado');
+    expect(service.subtotal()).toBe(500);
+  });
 });

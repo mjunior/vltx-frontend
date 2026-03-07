@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthSessionService } from '../../../core/auth/auth-session.service';
+import { CartFacadeService } from '../../../core/cart/cart-facade.service';
 import { CartStateService } from '../../../core/cart/cart-state.service';
 import { UserStateService } from '../../../core/state/user-state.service';
 import { NavbarComponent } from './navbar.component';
@@ -11,6 +12,7 @@ describe('NavbarComponent', () => {
   let fixture: ComponentFixture<NavbarComponent>;
   let component: NavbarComponent;
   let cartStateSpy: jasmine.SpyObj<CartStateService>;
+  let cartFacadeSpy: jasmine.SpyObj<CartFacadeService>;
   let authSessionSpy: jasmine.SpyObj<AuthSessionService>;
   let router: Router;
 
@@ -18,6 +20,7 @@ describe('NavbarComponent', () => {
     cartStateSpy = jasmine.createSpyObj<CartStateService>('CartStateService', ['toggleDrawer'], {
       totalQuantity: signal(2).asReadonly()
     });
+    cartFacadeSpy = jasmine.createSpyObj<CartFacadeService>('CartFacadeService', ['toggleDrawer']);
     authSessionSpy = jasmine.createSpyObj<AuthSessionService>('AuthSessionService', ['logout']);
     authSessionSpy.logout.and.returnValue(of(void 0));
 
@@ -26,6 +29,7 @@ describe('NavbarComponent', () => {
       providers: [
         provideRouter([]),
         { provide: CartStateService, useValue: cartStateSpy },
+        { provide: CartFacadeService, useValue: cartFacadeSpy },
         { provide: AuthSessionService, useValue: authSessionSpy },
         { provide: UserStateService, useValue: { isAuthenticated: signal(true).asReadonly() } }
       ]
@@ -46,7 +50,7 @@ describe('NavbarComponent', () => {
     const cartButton = fixture.nativeElement.querySelector('button[aria-label="Abrir carrinho"]') as HTMLButtonElement;
     cartButton.click();
 
-    expect(cartStateSpy.toggleDrawer).toHaveBeenCalled();
+    expect(cartFacadeSpy.toggleDrawer).toHaveBeenCalled();
   });
 
   it('should logout and navigate to login', () => {

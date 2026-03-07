@@ -1,28 +1,39 @@
 import { Injectable } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
-import { delay } from 'rxjs/operators';
-import { AddToCartPayload, CartAddResult } from './cart.models';
+import { HttpClient } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiConfigService } from '../config/api-config.service';
+import { CartResponse } from './cart.models';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CartApiService {
-  private simulateAddError = false;
+  private readonly http = inject(HttpClient);
+  private readonly apiConfig = inject(ApiConfigService);
 
-  setSimulateAddError(value: boolean): void {
-    this.simulateAddError = value;
+  ensureCart(): Observable<CartResponse> {
+    return this.http.post<CartResponse>(this.apiConfig.buildUrl('/cart'), {});
   }
 
-  addItem(payload: AddToCartPayload): Observable<CartAddResult> {
-    if (this.simulateAddError) {
-      return throwError(() => new Error('Falha ao adicionar item no carrinho (mock).'));
-    }
-
-    return of({
-      data: {
-        productId: payload.productId,
-        quantityAdded: payload.quantity ?? 1
+  addItem(payload: { productId: string; quantity: number }): Observable<CartResponse> {
+    return this.http.post<CartResponse>(this.apiConfig.buildUrl('/cart/items'), {
+      cart_item: {
+        product_id: payload.productId,
+        quantity: payload.quantity
       }
-    }).pipe(delay(120));
+    });
+  }
+
+  updateItem(cartItemId: string, quantity: number): Observable<CartResponse> {
+    return this.http.patch<CartResponse>(this.apiConfig.buildUrl(`/cart/items/${cartItemId}`), {
+      cart_item: {
+        quantity
+      }
+    });
+  }
+
+  removeItem(cartItemId: string): Observable<CartResponse> {
+    return this.http.delete<CartResponse>(this.apiConfig.buildUrl(`/cart/items/${cartItemId}`));
   }
 }

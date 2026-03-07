@@ -36,14 +36,14 @@
         <article class="flex items-center gap-3 border-b border-border py-4">
           <div class="text-4xl">{{ item.emoji }}</div>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-text-primary">{{ item.title }}</p>
+            <p class="truncate text-sm font-semibold text-text-primary">{{ item.title || 'Não informado' }}</p>
             <p class="font-mono text-sm text-accent">{{ formatCurrency(item.unitPrice) }}</p>
           </div>
 
           <div class="flex items-center">
             <button
               type="button"
-              (click)="cartState.decrementQty(item.productId)"
+              (click)="cartFacade.decrementItem(item.productId)"
               class="h-8 w-8 border border-border bg-surface text-sm text-text-secondary transition hover:border-purple hover:text-accent"
               aria-label="Diminuir quantidade"
             >
@@ -54,11 +54,19 @@
             </span>
             <button
               type="button"
-              (click)="cartState.incrementQty(item.productId)"
+              (click)="cartFacade.incrementItem(item.productId)"
               class="h-8 w-8 border border-border bg-surface text-sm text-text-secondary transition hover:border-purple hover:text-accent"
               aria-label="Aumentar quantidade"
             >
               +
+            </button>
+            <button
+              type="button"
+              (click)="cartFacade.removeItem(item.productId)"
+              class="ml-2 h-8 w-8 border border-red/40 bg-red/10 text-sm text-red-bright transition hover:border-red hover:bg-red/20"
+              aria-label="Remover item"
+            >
+              ✕
             </button>
           </div>
         </article>
