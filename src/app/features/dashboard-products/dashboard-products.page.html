@@ -13,16 +13,44 @@
     </button>
   </header>
 
-  <div class="w-full space-y-3">
-    @for (product of products(); track trackById($index, product)) {
-      <app-product-hor-card
-        [icon]="product.icon"
-        [title]="product.title"
-        [meta]="product.meta"
-        [price]="product.price"
-        [statusLabel]="product.statusLabel"
-        [statusTone]="product.statusTone"
-      />
+  @if (loading()) {
+    <p class="border border-border bg-panel px-4 py-3 text-sm text-text-secondary">Carregando produtos...</p>
+  } @else if (errorMessage()) {
+    <div class="space-y-3 border border-red/35 bg-red/10 p-4">
+      <p class="text-sm text-red-bright">{{ errorMessage() }}</p>
+      <button
+        type="button"
+        (click)="retryLoad()"
+        class="border border-red/40 bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-red-bright transition hover:border-red hover:text-red-bright"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (products().length === 0) {
+    <p class="border border-border bg-panel px-4 py-3 text-sm text-text-secondary">Nenhum produto cadastrado ainda.</p>
+  } @else {
+    @if (mutationError()) {
+      <div class="mb-3 space-y-3 border border-red/35 bg-red/10 p-4">
+        <p class="text-sm text-red-bright">{{ mutationError() }}</p>
+      </div>
     }
-  </div>
+    <div class="w-full space-y-3">
+      @for (product of products(); track trackById($index, product)) {
+        <app-product-hor-card
+          [icon]="product.icon"
+          [title]="product.title"
+          [meta]="product.meta"
+          [price]="product.price"
+          [statusLabel]="product.statusLabel"
+          [statusTone]="product.statusTone"
+          [actionsEnabled]="true"
+          [busyAction]="getBusyAction(product.id)"
+          [deactivateDisabled]="!product.raw.active"
+          (editClick)="openEditProductModal(product.id)"
+          (deactivateClick)="deactivateProduct(product.id)"
+          (deleteClick)="deleteProduct(product.id)"
+        />
+      }
+    </div>
+  }
 </section>

@@ -16,5 +16,34 @@
     >
       {{ statusLabel() }}
     </p>
+
+    @if (actionsEnabled()) {
+      <div class="mt-3 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          (click)="editClick.emit()"
+          [disabled]="busyAction() !== null"
+          class="border border-border bg-surface px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {{ busyAction() === 'edit' ? 'Salvando...' : 'Editar' }}
+        </button>
+        <button
+          type="button"
+          (click)="deactivateClick.emit()"
+          [disabled]="busyAction() !== null || deactivateDisabled()"
+          class="border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-400 transition hover:border-amber-500 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {{ busyAction() === 'deactivate' ? 'Desativando...' : 'Desativar' }}
+        </button>
+        <button
+          type="button"
+          (click)="deleteClick.emit()"
+          [disabled]="busyAction() !== null"
+          class="border border-red/40 bg-red/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-red-bright transition hover:border-red disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {{ busyAction() === 'delete' ? 'Deletando...' : 'Deletar' }}
+        </button>
+      </div>
+    }
   </div>
 </article>

@@ -1,0 +1,22 @@
+<div class="border border-border bg-panel p-6 md:p-8">
+  <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Confirmação</p>
+  <h2 class="mt-2 font-['Bebas_Neue'] text-4xl tracking-[0.08em] text-white md:text-5xl">{{ data.title }}</h2>
+  <p class="mt-4 text-sm text-text-secondary">{{ data.message }}</p>
+
+  <div class="mt-7 flex flex-wrap gap-3">
+    <button
+      type="button"
+      (click)="onConfirm()"
+      class="flex-1 border border-red/40 bg-red/15 px-4 py-3 font-mono text-xs uppercase tracking-[0.18em] text-red-bright transition hover:border-red hover:bg-red/25"
+    >
+      {{ data.confirmLabel }}
+    </button>
+    <button
+      type="button"
+      (click)="onCancel()"
+      class="border border-border bg-surface px-4 py-3 font-mono text-xs uppercase tracking-[0.16em] text-text-secondary transition hover:border-purple hover:text-accent"
+    >
+      Cancelar
+    </button>
+  </div>
+</div>

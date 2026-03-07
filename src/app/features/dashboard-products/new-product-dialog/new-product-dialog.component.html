@@ -1,7 +1,9 @@
 <div class="border border-border bg-panel p-6 md:p-8">
   <div class="mb-6">
     <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Vendedor</p>
-    <h2 class="mt-2 font-['Bebas_Neue'] text-4xl tracking-[0.08em] text-white md:text-5xl">Cadastrar Produto</h2>
+    <h2 class="mt-2 font-['Bebas_Neue'] text-4xl tracking-[0.08em] text-white md:text-5xl">
+      {{ mode() === 'edit' ? 'Editar Produto' : 'Cadastrar Produto' }}
+    </h2>
   </div>
 
   <form class="space-y-4" [formGroup]="form" (ngSubmit)="onSubmit()">
@@ -59,7 +61,7 @@
         [disabled]="submitting()"
         class="flex-1 bg-[linear-gradient(135deg,var(--purple),#5b21b6)] px-4 py-3 font-mono text-xs uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {{ submitting() ? 'Salvando...' : 'Publicar Produto' }}
+        {{ submitting() ? 'Salvando...' : mode() === 'edit' ? 'Salvar Alterações' : 'Publicar Produto' }}
       </button>
       <button
         type="button"

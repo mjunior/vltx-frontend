@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subject, throwError } from 'rxjs';
 import { ProductApiService, ProductResponse } from '../../../core/services/product-api.service';
 import { NewProductDialogComponent } from './new-product-dialog.component';
@@ -11,14 +11,15 @@ describe('NewProductDialogComponent', () => {
   let dialogRefSpy: jasmine.SpyObj<MatDialogRef<NewProductDialogComponent>>;
 
   beforeEach(async () => {
-    productApiSpy = jasmine.createSpyObj<ProductApiService>('ProductApiService', ['createProduct']);
+    productApiSpy = jasmine.createSpyObj<ProductApiService>('ProductApiService', ['createProduct', 'updateProduct']);
     dialogRefSpy = jasmine.createSpyObj<MatDialogRef<NewProductDialogComponent>>('MatDialogRef', ['close']);
 
     await TestBed.configureTestingModule({
       imports: [NewProductDialogComponent],
       providers: [
         { provide: ProductApiService, useValue: productApiSpy },
-        { provide: MatDialogRef, useValue: dialogRefSpy }
+        { provide: MatDialogRef, useValue: dialogRefSpy },
+        { provide: MAT_DIALOG_DATA, useValue: null }
       ]
     }).compileComponents();
 
@@ -155,5 +156,58 @@ describe('NewProductDialogComponent', () => {
     fixture.detectChanges();
 
     expect(component.submitting()).toBeFalse();
+  });
+
+  it('should submit update when in edit mode', async () => {
+    TestBed.resetTestingModule();
+
+    productApiSpy = jasmine.createSpyObj<ProductApiService>('ProductApiService', ['createProduct', 'updateProduct']);
+    dialogRefSpy = jasmine.createSpyObj<MatDialogRef<NewProductDialogComponent>>('MatDialogRef', ['close']);
+
+    await TestBed.configureTestingModule({
+      imports: [NewProductDialogComponent],
+      providers: [
+        { provide: ProductApiService, useValue: productApiSpy },
+        { provide: MatDialogRef, useValue: dialogRefSpy },
+        {
+          provide: MAT_DIALOG_DATA,
+          useValue: {
+            mode: 'edit',
+            product: {
+              id: 'p-1',
+              title: 'Produto antigo',
+              description: 'Desc antiga',
+              price: '120.00',
+              stock_quantity: 5,
+              active: true
+            }
+          }
+        }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(NewProductDialogComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const response$ = new Subject<ProductResponse>();
+    productApiSpy.updateProduct.and.returnValue(response$);
+
+    component.form.setValue({
+      title: 'Produto novo',
+      description: 'Desc nova',
+      price: 99.9,
+      stock_quantity: 4
+    });
+    component.onSubmit();
+
+    expect(productApiSpy.updateProduct).toHaveBeenCalledWith('p-1', {
+      product: {
+        title: 'Produto novo',
+        description: 'Desc nova',
+        price: '99.90',
+        stock_quantity: 4
+      }
+    });
   });
 });

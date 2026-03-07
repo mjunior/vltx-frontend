@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 export type ProductHorCardStatusTone = 'success' | 'warning' | 'info' | 'danger' | 'neutral';
 
@@ -15,6 +15,13 @@ export class ProductHorCardComponent {
   readonly price = input.required<string>();
   readonly statusLabel = input.required<string>();
   readonly statusTone = input<ProductHorCardStatusTone>('neutral');
+  readonly actionsEnabled = input(false);
+  readonly busyAction = input<'edit' | 'deactivate' | 'delete' | null>(null);
+  readonly deactivateDisabled = input(false);
+
+  readonly editClick = output<void>();
+  readonly deactivateClick = output<void>();
+  readonly deleteClick = output<void>();
 
   readonly statusClasses = computed(() => {
     const tone = this.statusTone();
