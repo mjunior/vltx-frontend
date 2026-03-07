@@ -67,6 +67,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home.page').then((m) => m.HomePageComponent)
   },
   {
+    path: 'product/:id',
+    loadComponent: () => import('./features/product-detail/product-detail.page').then((m) => m.ProductDetailPageComponent)
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard],
     canActivateChild: [authChildGuard],

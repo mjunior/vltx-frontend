@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { ProfilePageComponent } from './features/profile/profile.page';
+import { ProductDetailPageComponent } from './features/product-detail/product-detail.page';
 
 describe('App routes', () => {
   beforeEach(async () => {
@@ -41,5 +42,16 @@ describe('App routes', () => {
     const loadedComponent = await profileRoute?.loadComponent?.();
 
     expect(loadedComponent).toBe(ProfilePageComponent);
+  });
+
+  it('should configure /product/:id to load ProductDetailPageComponent', async () => {
+    const productRoute = routes.find((route) => route.path === 'product/:id');
+
+    expect(productRoute).toBeDefined();
+    expect(productRoute?.loadComponent).toBeDefined();
+
+    const loadedComponent = await productRoute?.loadComponent?.();
+
+    expect(loadedComponent).toBe(ProductDetailPageComponent);
   });
 });

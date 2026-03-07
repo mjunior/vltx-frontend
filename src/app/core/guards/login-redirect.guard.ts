@@ -9,16 +9,16 @@ export const loginRedirectGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   if (authSession.hasValidAccessToken()) {
-    return of(router.createUrlTree(['/dashboard/profile']));
+    return of(router.createUrlTree(['/dashboard/home']));
   }
 
   if (!authSession.hasValidRefreshToken()) {
     return of(true);
   }
 
-  return authSession.refreshIfNeeded().pipe(map((isLogged) => (isLogged ? redirectToProfile(router) : true)));
+  return authSession.refreshIfNeeded().pipe(map((isLogged) => (isLogged ? redirectToHome(router) : true)));
 };
 
-function redirectToProfile(router: Router): UrlTree {
-  return router.createUrlTree(['/dashboard/profile']);
+function redirectToHome(router: Router): UrlTree {
+  return router.createUrlTree(['/dashboard/home']);
 }

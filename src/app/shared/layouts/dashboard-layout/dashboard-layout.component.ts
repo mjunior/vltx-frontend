@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { finalize } from 'rxjs/operators';
 import { AuthSessionService } from '../../../core/auth/auth-session.service';
 import { UserStateService } from '../../../core/state/user-state.service';
@@ -25,6 +27,7 @@ export class DashboardLayoutComponent {
   readonly accountRoute = computed(() => (this.isAuthenticated() ? '/dashboard/profile' : '/login'));
   readonly accountLabel = computed(() => (this.isAuthenticated() ? 'Profile' : 'Login'));
   readonly logoutSubmitting = signal(false);
+  readonly currentUrl = signal(this.normalizeUrl(this.router.url));
   readonly dashboardMenuItems: DashboardMenuItem[] = [
     { label: 'Home', route: '/dashboard/home' },
     { label: 'Produtos', route: '/dashboard/products' },
@@ -35,12 +38,10 @@ export class DashboardLayoutComponent {
     { label: 'Configuracoes', route: '/dashboard/settings' }
   ];
   readonly showDashboardMenu = computed(() => {
-    const normalizedUrl = this.normalizeUrl(this.router.url);
+    const normalizedUrl = this.currentUrl();
     const isDashboardLanding =
       normalizedUrl === '/dashboard' ||
-      normalizedUrl === '/dashboards' ||
-      normalizedUrl === '/dashboard/home' ||
-      normalizedUrl === '/dashboards/home';
+      normalizedUrl === '/dashboards';
 
     if (isDashboardLanding) {
       return false;
@@ -51,6 +52,17 @@ export class DashboardLayoutComponent {
       (normalizedUrl.startsWith('/dashboards/') && normalizedUrl !== '/dashboards')
     );
   });
+
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe((event) => {
+        this.currentUrl.set(this.normalizeUrl(event.urlAfterRedirects));
+      });
+  }
 
   onLogout(): void {
     if (this.logoutSubmitting()) {

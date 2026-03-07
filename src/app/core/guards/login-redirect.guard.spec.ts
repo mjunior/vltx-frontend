@@ -25,13 +25,13 @@ describe('loginRedirectGuard', () => {
     });
   });
 
-  it('should redirect to profile when already authenticated', async () => {
+  it('should redirect to dashboard home when already authenticated', async () => {
     authSessionSpy.hasValidAccessToken.and.returnValue(true);
 
     const result = await resolveGuardResult(TestBed.runInInjectionContext(() => loginRedirectGuard({} as never, {} as never)));
 
-    expect(routerSpy.createUrlTree).toHaveBeenCalledWith(['/dashboard/profile']);
-    expect(result as unknown as { commands: string[] }).toEqual(jasmine.objectContaining({ commands: ['/dashboard/profile'] }));
+    expect(routerSpy.createUrlTree).toHaveBeenCalledWith(['/dashboard/home']);
+    expect(result as unknown as { commands: string[] }).toEqual(jasmine.objectContaining({ commands: ['/dashboard/home'] }));
   });
 
   it('should allow login route when user is not authenticated', async () => {

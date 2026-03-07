@@ -8,36 +8,47 @@
       <h1 class="mt-2 font-['Bebas_Neue'] text-5xl tracking-[0.09em] text-white md:text-6xl">Dashboard</h1>
     </header>
 
-    <div class="mt-6 grid gap-4 lg:grid-cols-4">
-      @for (metric of metrics; track metric.label) {
-        <article class="border border-border bg-panel p-6">
-          <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">{{ metric.label }}</p>
-          <p class="mt-2 font-['Bebas_Neue'] text-5xl leading-none tracking-[0.04em] text-white">{{ metric.value }}</p>
-          <p
-            class="mt-3 text-sm"
-            [class.text-emerald-400]="metric.deltaTone === 'positive'"
-            [class.text-red-bright]="metric.deltaTone === 'warning'"
-            [class.text-text-muted]="metric.deltaTone === 'muted'"
-          >
-            {{ metric.delta }}
-          </p>
-        </article>
-      }
-    </div>
+    @if (hasRegisteredProducts()) {
+      <div class="mt-6 grid gap-4 lg:grid-cols-4">
+        @for (metric of metrics; track metric.label) {
+          <article class="border border-border bg-panel p-6">
+            <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">{{ metric.label }}</p>
+            <p class="mt-2 font-['Bebas_Neue'] text-5xl leading-none tracking-[0.04em] text-white">{{ metric.value }}</p>
+            <p
+              class="mt-3 text-sm"
+              [class.text-emerald-400]="metric.deltaTone === 'positive'"
+              [class.text-red-bright]="metric.deltaTone === 'warning'"
+              [class.text-text-muted]="metric.deltaTone === 'muted'"
+            >
+              {{ metric.delta }}
+            </p>
+          </article>
+        }
+      </div>
+    }
 
-    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      @for (shortcut of shortcuts; track shortcut.label) {
+    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      @for (shortcut of shortcuts(); track shortcut.label) {
         <a
           [routerLink]="shortcut.route"
-          class="group border bg-panel p-7 transition"
+          class="group border p-7 transition"
+          [class.bg-panel]="!shortcut.isSellerCta"
+          [class.bg-[radial-gradient(circle_at_top,rgba(124,58,237,0.28),rgba(22,26,46,0.96)_62%)]]="shortcut.isSellerCta"
           [class.border-border]="shortcut.tone === 'default'"
           [class.hover:border-purple]="shortcut.tone !== 'danger'"
           [class.hover:shadow-[0_0_0_1px_rgba(124,58,237,0.6)_inset]]="shortcut.tone !== 'danger'"
           [class.border-purple]="shortcut.tone === 'highlight'"
+          [class.shadow-[0_0_0_1px_rgba(124,58,237,0.45)_inset,0_18px_45px_rgba(124,58,237,0.28)]]="shortcut.isSellerCta"
+          [class.relative]="shortcut.isSellerCta"
+          [class.overflow-hidden]="shortcut.isSellerCta"
           [class.border-red/40]="shortcut.tone === 'danger'"
           [class.hover:border-red]="shortcut.tone === 'danger'"
           [attr.aria-label]="'Abrir ' + shortcut.label"
         >
+          @if (shortcut.isSellerCta) {
+            <span class="pointer-events-none absolute -right-14 -top-10 h-32 w-32 rounded-full bg-purple/35 blur-2xl"></span>
+          }
+
           <span
             class="inline-flex h-10 w-10 items-center justify-center border font-mono text-xs uppercase tracking-[0.12em]"
             [class.border-purple/40]="shortcut.tone !== 'danger'"
@@ -50,8 +61,29 @@
             {{ shortcut.badge }}
           </span>
 
-          <h2 class="mt-5 font-['Bebas_Neue'] text-4xl leading-none tracking-[0.05em] text-white">{{ shortcut.label }}</h2>
-          <p class="mt-2 text-sm text-text-muted transition group-hover:text-text-secondary">{{ shortcut.description }}</p>
+          <h2
+            class="mt-5 font-['Bebas_Neue'] leading-none tracking-[0.05em] text-white"
+            [class.text-4xl]="!shortcut.isSellerCta"
+            [class.text-5xl]="shortcut.isSellerCta"
+          >
+            {{ shortcut.label }}
+          </h2>
+          <p
+            class="mt-2 transition"
+            [class.text-sm]="!shortcut.isSellerCta"
+            [class.text-base]="shortcut.isSellerCta"
+            [class.text-text-muted]="!shortcut.isSellerCta"
+            [class.font-medium]="shortcut.isSellerCta"
+            [class.text-purple-100]="shortcut.isSellerCta"
+            [class.group-hover:text-text-secondary]="!shortcut.isSellerCta"
+            [class.group-hover:text-white]="shortcut.isSellerCta"
+          >
+            {{ shortcut.description }}
+          </p>
+
+          @if (shortcut.isSellerCta) {
+            <p class="mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-purple-100">COMECE A VENDER AGORA</p>
+          }
         </a>
       }
     </div>

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ProductApiService } from '../../core/services/product-api.service';
 
 interface DashboardMetric {
   label: string;
@@ -14,6 +15,7 @@ interface DashboardShortcut {
   route: string;
   badge: string;
   tone: 'default' | 'highlight' | 'danger';
+  isSellerCta?: boolean;
 }
 
 @Component({
@@ -23,7 +25,11 @@ interface DashboardShortcut {
   templateUrl: './dashboard-home.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class DashboardHomePageComponent {
+export class DashboardHomePageComponent implements OnInit {
+  private readonly productApi = inject(ProductApiService);
+
+  readonly hasRegisteredProducts = signal(false);
+
   readonly metrics: DashboardMetric[] = [
     { label: 'Vendas (mes)', value: 'R$ 8.420', delta: '+23% vs mes anterior', deltaTone: 'positive' },
     { label: 'Pedidos', value: '47', delta: '12 novos esta semana', deltaTone: 'positive' },
@@ -31,14 +37,7 @@ export class DashboardHomePageComponent {
     { label: 'Avaliacao', value: '4.8', delta: 'de 312 avaliacoes', deltaTone: 'muted' }
   ];
 
-  readonly shortcuts: DashboardShortcut[] = [
-    {
-      badge: 'PR',
-      label: 'Meus Produtos',
-      description: 'Gerencie seu estoque e listagens.',
-      route: '/dashboard/products',
-      tone: 'default'
-    },
+  readonly shortcuts = computed<DashboardShortcut[]>(() => [
     {
       badge: 'CP',
       label: 'Minhas Compras',
@@ -47,8 +46,8 @@ export class DashboardHomePageComponent {
       tone: 'highlight'
     },
     {
-      badge: 'WL',
-      label: 'Carteira',
+      badge: 'CT',
+      label: 'Minha carteira',
       description: 'Saldo, saques e transacoes.',
       route: '/dashboard/wallet',
       tone: 'default'
@@ -61,18 +60,25 @@ export class DashboardHomePageComponent {
       tone: 'default'
     },
     {
-      badge: 'RL',
-      label: 'Relatorios',
-      description: 'Metricas detalhadas de vendas.',
-      route: '/dashboard/reports',
-      tone: 'danger'
-    },
-    {
-      badge: 'CF',
-      label: 'Configuracoes',
-      description: 'Notificacoes e preferencias.',
-      route: '/dashboard/settings',
-      tone: 'default'
+      badge: 'PD',
+      label: this.hasRegisteredProducts() ? 'Meus Produtos' : 'COMECE A VENDER',
+      description: this.hasRegisteredProducts()
+        ? 'Gerencie seu estoque e listagens.'
+        : 'Tornar-vendedor, cadastre seu primeiro produto.',
+      route: '/dashboard/products',
+      tone: this.hasRegisteredProducts() ? 'default' : 'highlight',
+      isSellerCta: !this.hasRegisteredProducts()
     }
-  ];
+  ]);
+
+  ngOnInit(): void {
+    this.productApi.listProducts().subscribe({
+      next: (response) => {
+        this.hasRegisteredProducts.set(response.data.length > 0);
+      },
+      error: () => {
+        this.hasRegisteredProducts.set(false);
+      }
+    });
+  }
 }
