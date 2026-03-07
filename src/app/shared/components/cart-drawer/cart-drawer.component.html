@@ -1,0 +1,99 @@
+<div
+  class="fixed inset-0 z-[2990] bg-black/60 transition-opacity duration-300"
+  [class.pointer-events-none]="!cartState.isDrawerOpen()"
+  [class.opacity-0]="!cartState.isDrawerOpen()"
+  [class.opacity-100]="cartState.isDrawerOpen()"
+  (click)="cartState.closeDrawer()"
+></div>
+
+<aside
+  class="fixed right-0 top-0 z-[3000] flex h-full w-[min(380px,95vw)] flex-col border-l border-border bg-deep shadow-[-20px_0_60px_rgba(0,0,0,0.6)] transition-transform duration-300"
+  [class.translate-x-full]="!cartState.isDrawerOpen()"
+  [class.translate-x-0]="cartState.isDrawerOpen()"
+>
+  <header class="flex items-center justify-between border-b border-border px-6 py-5">
+    <div>
+      <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">Carrinho</p>
+      <h2 class="font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-text-primary">Seus Itens</h2>
+    </div>
+    <button
+      type="button"
+      (click)="cartState.closeDrawer()"
+      class="border border-border bg-surface px-3 py-1.5 text-lg text-text-secondary transition hover:border-purple hover:text-accent"
+      aria-label="Fechar carrinho"
+    >
+      ✕
+    </button>
+  </header>
+
+  <div class="flex-1 overflow-y-auto p-4">
+    @if (cartState.items().length === 0) {
+      <div class="border border-border bg-panel p-4 text-sm text-text-secondary">
+        Seu carrinho está vazio.
+      </div>
+    } @else {
+      @for (item of cartState.items(); track trackByProductId($index, item)) {
+        <article class="flex items-center gap-3 border-b border-border py-4">
+          <div class="text-4xl">{{ item.emoji }}</div>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold text-text-primary">{{ item.title }}</p>
+            <p class="font-mono text-sm text-accent">{{ formatCurrency(item.unitPrice) }}</p>
+          </div>
+
+          <div class="flex items-center">
+            <button
+              type="button"
+              (click)="cartState.decrementQty(item.productId)"
+              class="h-8 w-8 border border-border bg-surface text-sm text-text-secondary transition hover:border-purple hover:text-accent"
+              aria-label="Diminuir quantidade"
+            >
+              −
+            </button>
+            <span class="flex h-8 min-w-8 items-center justify-center border-y border-border bg-void px-2 font-mono text-sm text-text-primary">
+              {{ item.quantity }}
+            </span>
+            <button
+              type="button"
+              (click)="cartState.incrementQty(item.productId)"
+              class="h-8 w-8 border border-border bg-surface text-sm text-text-secondary transition hover:border-purple hover:text-accent"
+              aria-label="Aumentar quantidade"
+            >
+              +
+            </button>
+          </div>
+        </article>
+      }
+    }
+  </div>
+
+  <footer class="space-y-4 border-t border-border p-5">
+    <div class="space-y-1">
+      <div class="flex items-center justify-between text-sm text-text-secondary">
+        <span>Subtotal</span>
+        <span class="font-mono text-text-primary">{{ formatCurrency(cartState.subtotal()) }}</span>
+      </div>
+      <div class="flex items-center justify-between text-sm text-text-secondary">
+        <span>Frete</span>
+        <span class="font-mono text-emerald-400">GRÁTIS</span>
+      </div>
+      <div class="mt-2 flex items-center justify-between">
+        <span class="text-base font-bold text-text-primary">Total</span>
+        <span class="font-mono text-2xl text-accent">{{ formatCurrency(cartState.subtotal()) }}</span>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="w-full bg-[linear-gradient(135deg,var(--purple),var(--red))] px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-white transition hover:opacity-90"
+    >
+      Finalizar Compra
+    </button>
+    <button
+      type="button"
+      (click)="cartState.closeDrawer()"
+      class="w-full border border-border bg-surface px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent"
+    >
+      Continuar Comprando
+    </button>
+  </footer>
+</aside>

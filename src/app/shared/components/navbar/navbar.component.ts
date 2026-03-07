@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthSessionService } from '../../../core/auth/auth-session.service';
+import { CartStateService } from '../../../core/cart/cart-state.service';
 import { UserStateService } from '../../../core/state/user-state.service';
 
 export interface NavCategoryLink {
@@ -19,6 +20,7 @@ export interface NavCategoryLink {
 export class NavbarComponent {
   private readonly authSession = inject(AuthSessionService);
   private readonly userState = inject(UserStateService);
+  private readonly cartState = inject(CartStateService);
   private readonly router = inject(Router);
 
   readonly categories = input<NavCategoryLink[]>([]);
@@ -26,7 +28,12 @@ export class NavbarComponent {
   readonly isAuthenticated = this.userState.isAuthenticated;
   readonly accountRoute = computed(() => (this.isAuthenticated() ? '/dashboard/home' : '/login'));
   readonly accountLabel = computed(() => (this.isAuthenticated() ? 'Profile' : this.profileLabel()));
+  readonly cartQuantity = this.cartState.totalQuantity;
   readonly logoutSubmitting = signal(false);
+
+  onCartToggle(): void {
+    this.cartState.toggleDrawer();
+  }
 
   onLogout(): void {
     if (this.logoutSubmitting()) {

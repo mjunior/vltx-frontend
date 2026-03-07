@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 export interface ProductCardVm {
-  id: number;
+  id: string | number;
   title: string;
   category: string;
   price: string;
+  priceValue: number;
   originalPrice?: string;
   rating: number;
   reviews: number;
   badge?: string;
   stockLabel?: string;
+  emoji?: string;
 }
 
 @Component({
@@ -20,4 +22,15 @@ export interface ProductCardVm {
 })
 export class DsProductCardComponent {
   readonly product = input.required<ProductCardVm>();
+  readonly productSelect = output<ProductCardVm>();
+  readonly addToCart = output<ProductCardVm>();
+
+  onSelect(): void {
+    this.productSelect.emit(this.product());
+  }
+
+  onAddToCart(event: MouseEvent): void {
+    event.stopPropagation();
+    this.addToCart.emit(this.product());
+  }
 }

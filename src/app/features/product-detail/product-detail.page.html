@@ -1,0 +1,88 @@
+<div class="relative">
+  <app-home-page />
+</div>
+
+<div class="product-detail-overlay fixed inset-0 z-[90] bg-void/75 backdrop-blur-sm" (click)="closeOnBackdrop($event)">
+  <div class="mx-auto mt-[110px] w-[min(1100px,94vw)] border border-border bg-panel shadow-[0_20px_70px_rgba(0,0,0,0.55)]">
+    @if (loading()) {
+      <div class="p-8 text-sm text-text-secondary">Carregando detalhes do produto...</div>
+    } @else if (notFound()) {
+      <div class="p-8">
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-red-bright">Produto não encontrado</p>
+        <h1 class="mt-2 font-['Bebas_Neue'] text-5xl tracking-[0.08em] text-text-primary">Este anúncio não está disponível</h1>
+        <p class="mt-4 text-sm text-text-secondary">O produto pode ter sido removido ou está inativo no momento.</p>
+        <div class="mt-6 flex gap-3">
+          <a
+            routerLink="/"
+            class="border border-border bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent"
+          >
+            Voltar para home
+          </a>
+        </div>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="p-8">
+        <p class="text-sm text-red-bright">{{ errorMessage() }}</p>
+        <div class="mt-4">
+          <a
+            routerLink="/"
+            class="border border-border bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent"
+          >
+            Voltar para home
+          </a>
+        </div>
+      </div>
+    } @else if (product(); as detail) {
+      <div class="grid gap-0 lg:grid-cols-[1.05fr_1fr]">
+        <div class="border-b border-border bg-[linear-gradient(135deg,rgba(124,58,237,0.15),rgba(16,16,28,0.7))] p-8 lg:border-b-0 lg:border-r">
+          <button
+            type="button"
+            (click)="closeModal()"
+            class="mb-5 border border-border bg-surface px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent"
+          >
+            Fechar ✕
+          </button>
+          <div class="flex h-[320px] items-center justify-center text-[8rem]">{{ detail.emoji }}</div>
+          <p class="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted">{{ detail.stockLabel }}</p>
+        </div>
+
+        <div class="p-8">
+          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Detalhes do Produto</p>
+          <h1 class="mt-2 font-['Bebas_Neue'] text-5xl leading-[0.9] tracking-[0.04em] text-text-primary">{{ detail.title }}</h1>
+          <div class="mt-4 flex items-center gap-2 text-sm text-text-secondary">
+            <span class="text-amber-400">★</span>
+            <span>{{ detail.rating }}</span>
+            <span>·</span>
+            <span>{{ detail.reviewsLabel }}</span>
+          </div>
+
+          <div class="mt-6 flex items-end gap-3">
+            <span class="text-4xl font-bold text-accent">{{ detail.priceLabel }}</span>
+            @if (detail.originalPriceLabel) {
+              <span class="text-base text-text-muted line-through">{{ detail.originalPriceLabel }}</span>
+            }
+          </div>
+          <p class="mt-2 text-sm text-emerald-400">{{ detail.installmentsLabel }}</p>
+
+          <p class="mt-6 text-sm leading-7 text-text-secondary">{{ detail.description }}</p>
+
+          <div class="mt-8 grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              class="bg-[linear-gradient(135deg,var(--purple),#5b21b6)] px-4 py-3 font-mono text-xs uppercase tracking-[0.18em] text-white"
+            >
+              Comprar Agora
+            </button>
+            <button
+              type="button"
+              (click)="addCurrentProductToCart()"
+              class="border border-border bg-surface px-4 py-3 font-mono text-xs uppercase tracking-[0.16em] text-text-secondary transition hover:border-purple hover:text-accent"
+            >
+              Adicionar ao Carrinho
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

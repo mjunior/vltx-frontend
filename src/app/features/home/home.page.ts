@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, OnInit, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Router } from '@angular/router';
 import { PublicLayoutComponent } from '../../shared/layouts/public-layout/public-layout.component';
@@ -14,6 +14,8 @@ import {
 import { ProductsSectionComponent } from '../../shared/components/products-section/products-section.component';
 import { ProductCardVm } from '../../shared/components/ds-product-card/ds-product-card.component';
 import { NavCategoryLink } from '../../shared/components/navbar/navbar.component';
+import { CartFacadeService } from '../../core/cart/cart-facade.service';
+import { PublicProductListItem, PublicProductsApiService, PublicProductsSort } from '../../core/services/public-products-api.service';
 
 @Component({
   selector: 'app-home-page',
@@ -22,7 +24,10 @@ import { NavCategoryLink } from '../../shared/components/navbar/navbar.component
   templateUrl: './home.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class HomePageComponent {
+export class HomePageComponent implements OnInit {
+  private readonly publicProductsApi = inject(PublicProductsApiService);
+  private readonly cartFacade = inject(CartFacadeService);
+
   readonly navCategories = signal<NavCategoryLink[]>([
     { id: 'categories', label: 'Categorias ▾' },
     { id: 'offers', label: 'Ofertas' },
@@ -75,69 +80,19 @@ export class HomePageComponent {
   ]);
 
   readonly activeCategory = signal('all');
-  readonly selectedSort = signal('Relevância');
-
-  readonly products = signal<ProductCardVm[]>([
-    {
-      id: 1,
-      title: 'Sony WH-1000XM5 Headphone Bluetooth',
-      category: 'Áudio',
-      price: 'R$ 1.299',
-      originalPrice: 'R$ 2.100',
-      rating: 4.8,
-      reviews: 842,
-      badge: '🔥 HOT',
-      stockLabel: '12 em estoque'
-    },
-    {
-      id: 2,
-      title: 'iPhone 15 Pro 256GB Titânio Natural',
-      category: 'Mobile',
-      price: 'R$ 6.299',
-      originalPrice: 'R$ 7.999',
-      rating: 4.9,
-      reviews: 2341,
-      badge: '✨ NEW',
-      stockLabel: '5 em estoque'
-    },
-    {
-      id: 3,
-      title: 'MacBook Air M3 15" 16GB 512GB',
-      category: 'Tech',
-      price: 'R$ 8.999',
-      originalPrice: 'R$ 10.999',
-      rating: 4.7,
-      reviews: 567,
-      badge: '✨ NEW',
-      stockLabel: '8 em estoque'
-    },
-    {
-      id: 4,
-      title: 'PlayStation 5 Slim Digital Edition',
-      category: 'Games',
-      price: 'R$ 3.799',
-      originalPrice: 'R$ 4.499',
-      rating: 4.8,
-      reviews: 1205,
-      badge: '🔥 HOT',
-      stockLabel: '3 em estoque'
-    },
-    {
-      id: 5,
-      title: 'Nike Air Jordan 1 Retro High OG',
-      category: 'Moda',
-      price: 'R$ 1.199',
-      originalPrice: 'R$ 1.499',
-      rating: 4.6,
-      reviews: 389,
-      stockLabel: '20 em estoque'
-    }
-  ]);
+  readonly selectedSort = signal('Mais recentes');
+  readonly loadingProducts = signal(true);
+  readonly productsError = signal<string | null>(null);
+  readonly products = signal<ProductCardVm[]>([]);
 
   constructor(
     private readonly router: Router,
     @Inject(DOCUMENT) private readonly document: Document
   ) {}
+
+  ngOnInit(): void {
+    this.loadProducts();
+  }
 
   onExploreProducts(): void {
     this.document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -153,5 +108,94 @@ export class HomePageComponent {
 
   onSortChange(sort: string): void {
     this.selectedSort.set(sort);
+    this.loadProducts();
+  }
+
+  onProductSelect(product: ProductCardVm): void {
+    void this.router.navigate(['/product', String(product.id)]);
+  }
+
+  onProductAddToCart(product: ProductCardVm): void {
+    this.cartFacade.addProduct(
+      {
+        productId: String(product.id),
+        title: product.title,
+        unitPrice: product.priceValue,
+        emoji: product.emoji ?? '📦'
+      },
+      this.router.url
+    );
+  }
+
+  retryProductsLoad(): void {
+    this.loadProducts();
+  }
+
+  private loadProducts(): void {
+    this.loadingProducts.set(true);
+    this.productsError.set(null);
+
+    this.publicProductsApi.listProducts({ sort: this.mapSortToApi(this.selectedSort()) }).subscribe({
+      next: (response) => {
+        this.products.set(response.data.map((item) => this.mapPublicProductToCard(item)));
+        this.loadingProducts.set(false);
+      },
+      error: () => {
+        this.productsError.set('Não foi possível carregar os produtos no momento.');
+        this.loadingProducts.set(false);
+      }
+    });
+  }
+
+  private mapSortToApi(sortLabel: string): PublicProductsSort {
+    if (sortLabel === 'Menor Preço') {
+      return 'price_asc';
+    }
+    if (sortLabel === 'Maior Preço') {
+      return 'price_desc';
+    }
+    return 'newest';
+  }
+
+  private mapPublicProductToCard(item: PublicProductListItem): ProductCardVm {
+    const seed = this.hashString(item.id);
+    const rating = 4 + (seed % 10) / 10;
+    const reviews = 120 + (seed % 1300);
+    const withDiscount = seed % 2 === 0;
+    const priceValue = this.parsePrice(item.price);
+    const originalPrice = withDiscount ? this.formatCurrency(priceValue * 1.15) : undefined;
+    const emoji = seed % 5 === 0 ? '🎧' : seed % 5 === 1 ? '📱' : seed % 5 === 2 ? '💻' : seed % 5 === 3 ? '🎮' : '📦';
+
+    return {
+      id: item.id,
+      title: item.title,
+      category: 'Marketplace',
+      price: this.formatCurrency(priceValue),
+      priceValue,
+      originalPrice,
+      rating: Number(rating.toFixed(1)),
+      reviews,
+      badge: seed % 3 === 0 ? '🔥 HOT' : seed % 3 === 1 ? '✨ NEW' : undefined,
+      stockLabel: `${item.stock_quantity} em estoque`,
+      emoji
+    };
+  }
+
+  private parsePrice(price: string): number {
+    const parsed = Number.parseFloat(price);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+
+  private formatCurrency(value: number): string {
+    return `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  private hashString(value: string): number {
+    let hash = 0;
+    for (let i = 0; i < value.length; i += 1) {
+      hash = (hash << 5) - hash + value.charCodeAt(i);
+      hash |= 0;
+    }
+    return Math.abs(hash);
   }
 }

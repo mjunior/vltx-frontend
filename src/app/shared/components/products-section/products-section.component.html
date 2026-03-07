@@ -13,7 +13,7 @@
         class="border border-border bg-surface px-3 py-2 text-xs text-text-primary focus:border-purple focus:outline-none"
       >
         @for (option of sortOptions(); track option) {
-          <option [value]="option">{{ option }}</option>
+          <option [value]="option" [disabled]="disabledSortOptions().includes(option)">{{ option }}</option>
         }
       </select>
     </label>
@@ -21,7 +21,11 @@
 
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
     @for (product of products(); track product.id) {
-      <app-ds-product-card [product]="product" />
+      <app-ds-product-card
+        [product]="product"
+        (productSelect)="productSelect.emit($event)"
+        (addToCart)="addToCart.emit($event)"
+      />
     }
   </div>
 

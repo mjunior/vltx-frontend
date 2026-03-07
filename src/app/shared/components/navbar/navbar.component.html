@@ -19,6 +19,23 @@
         </label>
       </div>
 
+      <button
+        type="button"
+        (click)="onCartToggle()"
+        class="relative flex shrink-0 items-center gap-2 border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-purple hover:text-accent"
+        aria-label="Abrir carrinho"
+      >
+        <span aria-hidden="true">🛒</span>
+        <span class="hidden md:inline">Carrinho</span>
+        @if (cartQuantity() > 0) {
+          <span
+            class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red px-1 font-mono text-[10px] leading-none text-white"
+          >
+            {{ cartQuantity() }}
+          </span>
+        }
+      </button>
+
       <a
         [routerLink]="accountRoute()"
         class="flex shrink-0 items-center gap-2 border border-border bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-secondary transition hover:border-purple hover:text-accent"

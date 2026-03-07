@@ -10,11 +10,14 @@ import { DsProductCardComponent, ProductCardVm } from '../ds-product-card/ds-pro
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProductsSectionComponent {
-  readonly title = input('Produtos em destaque');
+  readonly title = input('PRODUTOS');
   readonly label = input('Catálogo');
-  readonly sortOptions = input<string[]>(['Relevância', 'Menor Preço', 'Maior Desconto', 'Mais Vendidos']);
-  readonly selectedSort = input<string>('Relevância');
+  readonly sortOptions = input<string[]>(['Mais recentes', 'Menor Preço', 'Maior Preço', 'Relevância']);
+  readonly disabledSortOptions = input<string[]>(['Relevância']);
+  readonly selectedSort = input<string>('Mais recentes');
   readonly products = input<ProductCardVm[]>([]);
 
   readonly sortChange = output<string>();
+  readonly productSelect = output<ProductCardVm>();
+  readonly addToCart = output<ProductCardVm>();
 }

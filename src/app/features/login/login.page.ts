@@ -16,8 +16,8 @@ export class LoginPageComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly authApi = inject(AuthApiService);
   private readonly authSession = inject(AuthSessionService);
-  private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly activeTab = signal<'login' | 'register'>('login');
   readonly loginSubmitting = signal(false);
@@ -112,6 +112,7 @@ export class LoginPageComponent {
   }
 
   private getReturnUrl(): string {
-    return this.route.snapshot.queryParamMap.get('returnUrl') || '/dashboard/profile';
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    return returnUrl && returnUrl.startsWith('/') ? returnUrl : '/dashboard/home';
   }
 }

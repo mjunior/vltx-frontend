@@ -48,6 +48,7 @@ export class DesignSystemPageComponent {
       title: 'Headset Quantum Pro Wireless RGB 7.1',
       category: 'Tech & Games',
       price: 'R$ 899,90',
+      priceValue: 899.9,
       originalPrice: 'R$ 1.199,90',
       rating: 4.8,
       reviews: 231,
@@ -58,6 +59,7 @@ export class DesignSystemPageComponent {
       title: 'Jaqueta Urban Shadow Premium Fit',
       category: 'Moda',
       price: 'R$ 349,90',
+      priceValue: 349.9,
       rating: 4.6,
       reviews: 89
     },
@@ -66,6 +68,7 @@ export class DesignSystemPageComponent {
       title: 'Kit Gamer Mecânico + Mouse 16K DPI',
       category: 'Mais Vendidos',
       price: 'R$ 579,90',
+      priceValue: 579.9,
       originalPrice: 'R$ 749,90',
       rating: 4.9,
       reviews: 412,
@@ -77,7 +80,7 @@ export class DesignSystemPageComponent {
     return card.id;
   }
 
-  trackProduct(_: number, product: ProductCardVm): number {
+  trackProduct(_: number, product: ProductCardVm): string | number {
     return product.id;
   }
 }

@@ -25,9 +25,35 @@
     (categorySelect)="onCategorySelect($event)"
   />
 
-  <app-products-section
-    [products]="products()"
-    [selectedSort]="selectedSort()"
-    (sortChange)="onSortChange($event)"
-  />
+  @if (productsError()) {
+    <section class="mx-auto mt-6 w-full max-w-[1440px] px-4 pb-4 md:px-6">
+      <div class="space-y-3 border border-red/35 bg-red/10 p-4">
+        <p class="text-sm text-red-bright">{{ productsError() }}</p>
+        <button
+          type="button"
+          (click)="retryProductsLoad()"
+          class="border border-red/40 bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-red-bright transition hover:border-red hover:text-red-bright"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (loadingProducts()) {
+    <section class="mx-auto mt-6 w-full max-w-[1440px] px-4 pb-4 md:px-6">
+      <p class="border border-border bg-panel px-4 py-3 text-sm text-text-secondary">Carregando produtos...</p>
+    </section>
+  } @else {
+    <app-products-section
+      [title]="'PRODUTOS'"
+      [products]="products()"
+      [selectedSort]="selectedSort()"
+      [sortOptions]="['Mais recentes', 'Menor Preço', 'Maior Preço', 'Relevância']"
+      [disabledSortOptions]="['Relevância']"
+      (sortChange)="onSortChange($event)"
+      (productSelect)="onProductSelect($event)"
+      (addToCart)="onProductAddToCart($event)"
+    />
+  }
 </app-public-layout>
