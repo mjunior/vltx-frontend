@@ -34,12 +34,8 @@ const dashboardChildren: Routes = [
   },
   {
     path: 'wallet',
-    data: {
-      title: 'Carteira',
-      description: 'Visualize saldo, transferencias e transacoes da sua conta.'
-    },
     loadComponent: () =>
-      import('./features/dashboard-placeholder/dashboard-placeholder.page').then((m) => m.DashboardPlaceholderPageComponent)
+      import('./features/dashboard-wallet/dashboard-wallet.page').then((m) => m.DashboardWalletPageComponent)
   },
   {
     path: 'reports',
