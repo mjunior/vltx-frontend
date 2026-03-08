@@ -255,6 +255,7 @@ describe('CartFacadeService', () => {
 
     service.checkoutWithWallet().subscribe((result) => {
       expect(result.success).toBeFalse();
+      expect(result.errorStatus).toBe(422);
       expect(result.message).toContain('Não foi possível finalizar a compra com carteira');
       done();
     });

@@ -131,7 +131,8 @@ export class CartFacadeService {
       catchError((error: unknown) =>
         of({
           success: false,
-          message: this.mapCheckoutError(error)
+          message: this.mapCheckoutError(error),
+          errorStatus: error instanceof HttpErrorResponse ? error.status : undefined
         })
       )
     );

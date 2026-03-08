@@ -84,6 +84,7 @@ export interface CheckoutResponse {
 export interface CheckoutResult {
   success: boolean;
   message?: string;
+  errorStatus?: number;
   response?: CheckoutResponse;
 }
 

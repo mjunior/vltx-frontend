@@ -102,6 +102,9 @@ export class CartCheckoutDialogComponent {
       )
       .subscribe((result) => {
         if (!result.success) {
+          if (result.errorStatus === 422) {
+            this.playPaymentRefusedSound();
+          }
           this.errorMessage.set(result.message ?? 'Não foi possível concluir o checkout.');
           return;
         }
@@ -160,6 +163,16 @@ export class CartCheckoutDialogComponent {
         }, 420);
       })
       .catch(() => undefined);
+  }
+
+  private playPaymentRefusedSound(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const audio = new Audio('/sounds/tf_nemesis.mp3');
+    audio.currentTime = 0;
+    void audio.play().catch(() => undefined);
   }
 
   private startBackendValidationSimulation(): void {

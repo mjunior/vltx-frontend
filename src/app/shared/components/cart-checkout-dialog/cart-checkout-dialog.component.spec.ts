@@ -92,6 +92,34 @@ describe('CartCheckoutDialogComponent', () => {
     expect(localFixture.nativeElement.textContent).toContain('Erro no checkout.');
   });
 
+  it('should play refused sound when checkout returns 422', () => {
+    const playSpy = jasmine.createSpy('play').and.returnValue(Promise.resolve());
+    const audioCtorSpy = spyOn(window as Window & typeof globalThis, 'Audio').and.returnValue({
+      currentTime: 0,
+      play: playSpy
+    } as unknown as HTMLAudioElement);
+
+    cartFacadeSpy.checkoutWithWallet.and.returnValue(
+      of({
+        success: false,
+        errorStatus: 422,
+        message: 'Pagamento recusado.'
+      })
+    );
+
+    const localFixture = TestBed.createComponent(CartCheckoutDialogComponent);
+    localFixture.detectChanges();
+
+    const confirmButton = localFixture.nativeElement.querySelector(
+      'button[aria-label="Confirmar pagamento com wallet"]'
+    ) as HTMLButtonElement;
+
+    confirmButton.click();
+
+    expect(audioCtorSpy).toHaveBeenCalledWith('/sounds/tf_nemesis.mp3');
+    expect(playSpy).toHaveBeenCalled();
+  });
+
   it('should show backend validation loading state while request is pending', fakeAsync(() => {
     const pending$ = new Subject<{ success: boolean; message?: string }>();
     cartFacadeSpy.checkoutWithWallet.and.returnValue(pending$);
