@@ -46,6 +46,13 @@ export class DashboardHomePageComponent implements OnInit {
       tone: 'highlight'
     },
     {
+      badge: 'VD',
+      label: 'Vendas',
+      description: 'Pedidos recebidos e fluxo operacional.',
+      route: '/dashboard/sales',
+      tone: 'default'
+    },
+    {
       badge: 'CT',
       label: 'Minha carteira',
       description: 'Saldo, saques e transacoes.',

@@ -32,6 +32,7 @@ export class DashboardLayoutComponent {
     { label: 'Home', route: '/dashboard/home' },
     { label: 'Produtos', route: '/dashboard/products' },
     { label: 'Compras', route: '/dashboard/orders' },
+    { label: 'Vendas', route: '/dashboard/sales' },
     { label: 'Carteira', route: '/dashboard/wallet' },
     { label: 'Perfil', route: '/dashboard/profile' },
     { label: 'Relatorios', route: '/dashboard/reports' },

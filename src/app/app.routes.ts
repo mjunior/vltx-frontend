@@ -29,8 +29,33 @@ const dashboardChildren: Routes = [
   },
   {
     path: 'orders',
+    data: {
+      role: 'buyer'
+    },
     loadComponent: () =>
       import('./features/dashboard-orders/dashboard-orders.page').then((m) => m.DashboardOrdersPageComponent)
+  },
+  {
+    path: 'orders/:id',
+    data: {
+      role: 'buyer'
+    },
+    loadComponent: () => import('./features/order-detail/order-detail.page').then((m) => m.OrderDetailPageComponent)
+  },
+  {
+    path: 'sales',
+    data: {
+      role: 'seller'
+    },
+    loadComponent: () =>
+      import('./features/dashboard-orders/dashboard-orders.page').then((m) => m.DashboardOrdersPageComponent)
+  },
+  {
+    path: 'sales/:id',
+    data: {
+      role: 'seller'
+    },
+    loadComponent: () => import('./features/order-detail/order-detail.page').then((m) => m.OrderDetailPageComponent)
   },
   {
     path: 'wallet',

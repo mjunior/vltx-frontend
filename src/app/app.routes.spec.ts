@@ -5,6 +5,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { ProfilePageComponent } from './features/profile/profile.page';
 import { ProductDetailPageComponent } from './features/product-detail/product-detail.page';
+import { DashboardOrdersPageComponent } from './features/dashboard-orders/dashboard-orders.page';
+import { OrderDetailPageComponent } from './features/order-detail/order-detail.page';
 
 describe('App routes', () => {
   beforeEach(async () => {
@@ -53,5 +55,38 @@ describe('App routes', () => {
     const loadedComponent = await productRoute?.loadComponent?.();
 
     expect(loadedComponent).toBe(ProductDetailPageComponent);
+  });
+
+  it('should configure buyer orders route with buyer role metadata', async () => {
+    const dashboardRoute = routes.find((route) => route.path === 'dashboard');
+    const ordersRoute = dashboardRoute?.children?.find((route) => route.path === 'orders');
+
+    expect(ordersRoute).toBeDefined();
+    expect(ordersRoute?.data?.['role']).toBe('buyer');
+
+    const loadedComponent = await ordersRoute?.loadComponent?.();
+    expect(loadedComponent).toBe(DashboardOrdersPageComponent);
+  });
+
+  it('should configure sales route with seller role metadata', async () => {
+    const dashboardRoute = routes.find((route) => route.path === 'dashboard');
+    const salesRoute = dashboardRoute?.children?.find((route) => route.path === 'sales');
+
+    expect(salesRoute).toBeDefined();
+    expect(salesRoute?.data?.['role']).toBe('seller');
+
+    const loadedComponent = await salesRoute?.loadComponent?.();
+    expect(loadedComponent).toBe(DashboardOrdersPageComponent);
+  });
+
+  it('should configure seller order detail route', async () => {
+    const dashboardRoute = routes.find((route) => route.path === 'dashboard');
+    const salesDetailRoute = dashboardRoute?.children?.find((route) => route.path === 'sales/:id');
+
+    expect(salesDetailRoute).toBeDefined();
+    expect(salesDetailRoute?.data?.['role']).toBe('seller');
+
+    const loadedComponent = await salesDetailRoute?.loadComponent?.();
+    expect(loadedComponent).toBe(OrderDetailPageComponent);
   });
 });

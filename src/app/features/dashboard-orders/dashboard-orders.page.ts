@@ -1,73 +1,80 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ProductHorCardComponent, ProductHorCardStatusTone } from '../../shared/components/product-hor-card/product-hor-card.component';
-
-interface OrderMockItem {
-  id: string;
-  icon: string;
-  title: string;
-  meta: string;
-  price: string;
-  statusLabel: string;
-  statusTone: ProductHorCardStatusTone;
-}
+import { SlicePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { OrdersApiService } from '../../core/services/orders-api.service';
+import { OrderActorRole } from '../../core/orders/orders.models';
+import { OrderCardVm, mapOrderToCardVm } from '../../core/orders/order-ui.utils';
 
 @Component({
   selector: 'app-dashboard-orders-page',
   standalone: true,
-  imports: [ProductHorCardComponent],
+  imports: [RouterLink, SlicePipe],
   templateUrl: './dashboard-orders.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class DashboardOrdersPageComponent {
-  readonly orders: OrderMockItem[] = [
-    {
-      id: 'VLT-00421',
-      icon: '🎧',
-      title: 'Sony WH-1000XM5 Headphone',
-      meta: 'PEDIDO #VLT-00421 • 28/02/2026',
-      price: 'R$ 1.299',
-      statusLabel: 'ENTREGUE',
-      statusTone: 'success'
-    },
-    {
-      id: 'VLT-00398',
-      icon: '📱',
-      title: 'iPhone 15 Pro 256GB Titânio',
-      meta: 'PEDIDO #VLT-00398 • 15/02/2026',
-      price: 'R$ 6.299',
-      statusLabel: 'EM TRANSITO',
-      statusTone: 'warning'
-    },
-    {
-      id: 'VLT-00371',
-      icon: '💻',
-      title: 'MacBook Air M3 15" 16GB',
-      meta: 'PEDIDO #VLT-00371 • 02/02/2026',
-      price: 'R$ 8.999',
-      statusLabel: 'PROCESSANDO',
-      statusTone: 'info'
-    },
-    {
-      id: 'VLT-00488',
-      icon: '⌚',
-      title: 'Apple Watch Series 9 GPS',
-      meta: 'PEDIDO #VLT-00488 • 04/03/2026',
-      price: 'R$ 2.799',
-      statusLabel: 'PAGAMENTO PENDENTE',
-      statusTone: 'danger'
-    },
-    {
-      id: 'VLT-00502',
-      icon: '🎮',
-      title: 'PlayStation 5 Slim 1TB',
-      meta: 'PEDIDO #VLT-00502 • 05/03/2026',
-      price: 'R$ 3.899',
-      statusLabel: 'CONFIRMADO',
-      statusTone: 'neutral'
-    }
-  ];
+export class DashboardOrdersPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly ordersApi = inject(OrdersApiService);
 
-  trackById(_index: number, item: OrderMockItem): string {
+  readonly loading = signal(true);
+  readonly errorMessage = signal<string | null>(null);
+  readonly orders = signal<OrderCardVm[]>([]);
+  readonly role = signal<OrderActorRole>((this.route.snapshot.data['role'] as OrderActorRole | undefined) ?? 'buyer');
+
+  readonly heading = computed(() => (this.role() === 'seller' ? 'Vendas' : 'Minhas Compras'));
+  readonly eyebrow = computed(() => (this.role() === 'seller' ? 'Seller' : 'Buyer'));
+  readonly description = computed(() =>
+    this.role() === 'seller'
+      ? 'Acompanhe pedidos recebidos e avance o fluxo operacional sem inferir papel manualmente.'
+      : 'Veja o status atual dos seus pedidos e entenda quando um checkout foi dividido em multiplas ordens.'
+  );
+  readonly emptyMessage = computed(() =>
+    this.role() === 'seller'
+      ? 'Nenhuma venda encontrada para este perfil.'
+      : 'Nenhuma compra encontrada para este usuario.'
+  );
+  readonly hasSplitOrders = computed(() => this.orders().some((order) => order.splitMessage !== null));
+
+  ngOnInit(): void {
+    this.loadOrders();
+  }
+
+  retryLoad(): void {
+    this.loadOrders();
+  }
+
+  trackById(_index: number, item: OrderCardVm): string {
     return item.id;
+  }
+
+  private loadOrders(): void {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    this.ordersApi.listOrders().subscribe({
+      next: (response) => {
+        const filteredOrders = response.data
+          .filter((order) => order.actor_role === this.role())
+          .map((order) => mapOrderToCardVm(order));
+
+        this.orders.set(filteredOrders);
+        this.loading.set(false);
+      },
+      error: (error: { error?: { error?: string } }) => {
+        this.errorMessage.set(this.mapLoadError(error?.error?.error));
+        this.orders.set([]);
+        this.loading.set(false);
+      }
+    });
+  }
+
+  private mapLoadError(errorCode?: string): string {
+    if (errorCode === 'token invalido') {
+      return 'Sessao invalida. Faca login novamente.';
+    }
+
+    return this.role() === 'seller'
+      ? 'Nao foi possivel carregar suas vendas no momento.'
+      : 'Nao foi possivel carregar suas compras no momento.';
   }
 }

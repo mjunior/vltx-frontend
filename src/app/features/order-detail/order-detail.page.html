@@ -1,0 +1,237 @@
+<section class="relative overflow-hidden border border-border bg-deep p-5 md:p-8">
+  <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(124,58,237,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(124,58,237,0.08)_1px,transparent_1px)] bg-[size:56px_56px] opacity-25"></div>
+  <div class="pointer-events-none absolute -top-20 right-0 h-64 w-64 rounded-full bg-purple/15 blur-3xl"></div>
+
+  <div class="relative">
+    @if (loading()) {
+      <div class="border border-border bg-panel p-8 text-sm text-text-secondary">Carregando pedido...</div>
+    } @else if (notFound()) {
+      <div class="border border-border bg-panel p-8">
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-red-bright">Pedido nao encontrado</p>
+        <h1 class="mt-2 font-['Bebas_Neue'] text-5xl tracking-[0.08em] text-text-primary">Este pedido nao esta disponivel</h1>
+        <a
+          [routerLink]="listRoute()"
+          class="mt-6 inline-flex border border-border bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent"
+        >
+          {{ listLabel() }}
+        </a>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="space-y-4 border border-red/35 bg-red/10 p-6">
+        <p class="text-sm text-red-bright">{{ errorMessage() }}</p>
+        <button
+          type="button"
+          (click)="retryLoad()"
+          class="border border-red/40 bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-red-bright transition hover:border-red hover:text-red-bright"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    } @else if (vm(); as detail) {
+      <header class="flex flex-col gap-4 border-b border-border pb-6 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <a
+            [routerLink]="listRoute()"
+            class="inline-flex border border-border bg-surface px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-text-secondary transition hover:border-purple hover:text-accent"
+          >
+            {{ listLabel() }}
+          </a>
+          <p class="mt-5 font-mono text-[10px] uppercase tracking-[0.2em] text-accent">{{ detail.actorRoleLabel }}</p>
+          <h1 class="mt-2 font-['Bebas_Neue'] text-5xl tracking-[0.08em] text-white md:text-6xl">
+            {{ heading() }} #{{ detail.id | slice:0:8 }}
+          </h1>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em]" [class]="detail.statusPillClass">
+              {{ detail.statusLabel }}
+            </span>
+            <span class="border border-border bg-surface px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+              Criado em {{ detail.createdAtLabel }}
+            </span>
+            @if (detail.updatedAtLabel; as updatedAtLabel) {
+              <span class="border border-border bg-surface px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+                Atualizado em {{ updatedAtLabel }}
+              </span>
+            }
+          </div>
+        </div>
+
+        <div class="border border-border bg-surface px-5 py-4 xl:text-right">
+          <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Total do pedido</p>
+          <p class="mt-2 font-['Bebas_Neue'] text-5xl leading-none tracking-[0.04em] text-white">{{ detail.totalLabel }}</p>
+        </div>
+      </header>
+
+      @if (detail.groupMessage; as groupMessage) {
+        <section class="mt-6 border border-purple/35 bg-purple/10 p-4">
+          <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">Checkout dividido</p>
+          <p class="mt-2 text-sm leading-6 text-purple-100">{{ groupMessage }}</p>
+        </section>
+      }
+
+      @if (mutationError()) {
+        <section class="mt-6 border border-red/35 bg-red/10 p-4">
+          <p class="text-sm text-red-bright">{{ mutationError() }}</p>
+        </section>
+      }
+
+      <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        <div class="space-y-6">
+          <section class="border border-border bg-panel">
+            <header class="border-b border-border px-5 py-4">
+              <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Itens</p>
+              <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white md:text-4xl">Resumo da compra</h2>
+            </header>
+
+            <div class="divide-y divide-border">
+              @for (item of detail.items; track trackByItemId($index, item)) {
+                <article class="grid gap-4 px-5 py-5 md:grid-cols-[minmax(0,1.6fr)_0.6fr_0.7fr] md:items-center">
+                  <div>
+                    <h3 class="text-lg font-semibold text-white">{{ item.product_title }}</h3>
+                    <p class="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-text-muted">
+                      Item #{{ item.id | slice:0:8 }} • Produto #{{ item.product_id | slice:0:8 }}
+                    </p>
+                    @if (item.available_actions.can_rate) {
+                      <p class="mt-3 inline-flex border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">
+                        Elegivel para avaliacao
+                      </p>
+                    }
+                  </div>
+
+                  <div>
+                    <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Quantidade</p>
+                    <p class="mt-2 text-xl text-white">{{ item.quantity }}</p>
+                  </div>
+
+                  <div class="md:text-right">
+                    <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Subtotal</p>
+                    <p class="mt-2 text-xl font-semibold text-white">{{ item.subtotalLabel }}</p>
+                    <p class="mt-1 text-sm text-text-secondary">{{ item.unitPriceLabel }} por unidade</p>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+
+          <section class="border border-border bg-panel">
+            <header class="border-b border-border px-5 py-4">
+              <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Timeline</p>
+              <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white md:text-4xl">Transicoes do pedido</h2>
+            </header>
+
+            @if (detail.transitions.length === 0) {
+              <div class="px-5 py-8 text-sm text-text-secondary">Nenhuma transicao registrada ainda.</div>
+            } @else {
+              <div class="divide-y divide-border">
+                @for (transition of detail.transitions; track trackByTransitionId($index, transition)) {
+                  <article class="grid gap-4 px-5 py-5 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center">
+                    <div class="flex h-11 w-11 items-center justify-center border border-purple/25 bg-purple/10 font-mono text-[11px] uppercase tracking-[0.12em] text-accent">
+                      {{ transition.position }}
+                    </div>
+
+                    <div>
+                      <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">{{ transition.label }}</p>
+                      <h3 class="mt-2 text-lg font-semibold text-white">
+                        @if (transition.fromStatusLabel) {
+                          {{ transition.fromStatusLabel }} -> {{ transition.toStatusLabel }}
+                        } @else {
+                          {{ transition.toStatusLabel }}
+                        }
+                      </h3>
+                      <p class="mt-2 text-sm text-text-secondary">
+                        Executado por {{ transition.actorRoleLabel }} em {{ transition.createdAtLabel }}
+                      </p>
+                    </div>
+
+                    <div class="border border-border bg-surface px-3 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+                      {{ transition.action }}
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        </div>
+
+        <aside class="space-y-6">
+          <section class="border border-border bg-panel p-5">
+            <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Acoes disponiveis</p>
+            <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white">Operacoes</h2>
+
+            <div class="mt-5 space-y-3">
+              @if (order()!.available_actions.can_cancel) {
+                <button
+                  type="button"
+                  (click)="onCancel()"
+                  [disabled]="busyAction() !== null"
+                  class="w-full border border-red/40 bg-red/10 px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-red-bright transition hover:border-red disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {{ busyAction() === 'cancel' ? 'Cancelando...' : 'Cancelar pedido' }}
+                </button>
+              }
+
+              @if (order()!.available_actions.can_deliver) {
+                <button
+                  type="button"
+                  (click)="onDeliver()"
+                  [disabled]="busyAction() !== null"
+                  class="w-full border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-300 transition hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {{ busyAction() === 'deliver' ? 'Confirmando...' : 'Marcar como entregue' }}
+                </button>
+              }
+
+              @if (order()!.available_actions.can_contest) {
+                <button
+                  type="button"
+                  (click)="onContest()"
+                  [disabled]="busyAction() !== null"
+                  class="w-full border border-amber-500/35 bg-amber-500/10 px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-amber-300 transition hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {{ busyAction() === 'contest' ? 'Enviando...' : 'Contestar compra' }}
+                </button>
+              }
+
+              @if (order()!.available_actions.can_advance) {
+                <button
+                  type="button"
+                  (click)="onAdvance()"
+                  [disabled]="busyAction() !== null"
+                  class="w-full bg-[linear-gradient(135deg,var(--purple),var(--red))] px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {{ busyAction() === 'advance' ? 'Avancando...' : advanceLabel() }}
+                </button>
+              }
+
+              @if (
+                !order()!.available_actions.can_cancel &&
+                !order()!.available_actions.can_deliver &&
+                !order()!.available_actions.can_contest &&
+                !order()!.available_actions.can_advance
+              ) {
+                <p class="border border-border bg-surface px-4 py-3 text-sm text-text-secondary">
+                  Nenhuma acao disponivel para o status atual.
+                </p>
+              }
+            </div>
+
+            @if (order()!.available_actions.can_refund) {
+              <p class="mt-4 border border-purple/25 bg-purple/10 px-3 py-3 text-sm leading-6 text-purple-100">
+                Cancelar agora gera estorno automatico ao buyer. Nao existe endpoint de refund separado para esta acao.
+              </p>
+            }
+          </section>
+
+          <section class="border border-border bg-panel p-5">
+            <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Leitura rapida</p>
+            <div class="mt-4 space-y-3 text-sm text-text-secondary">
+              <p>Role atual: <span class="text-white">{{ detail.actorRoleLabel }}</span></p>
+              <p>Status: <span class="text-white">{{ detail.statusLabel }}</span></p>
+              <p>Itens no pedido: <span class="text-white">{{ detail.items.length }}</span></p>
+              <p>Eventos na timeline: <span class="text-white">{{ detail.transitions.length }}</span></p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    }
+  </div>
+</section>
