@@ -64,6 +64,11 @@ const STATUS_UI: Record<string, OrderStatusUi> = {
     tone: 'danger',
     pillClass: 'border-red/40 bg-red/10 text-red-bright'
   },
+  refunded: {
+    label: 'Reembolsado',
+    tone: 'danger',
+    pillClass: 'border-rose-400/35 bg-rose-400/10 text-rose-200'
+  },
   cancelled: {
     label: 'Cancelado',
     tone: 'danger',
@@ -194,6 +199,10 @@ export function getSellerAdvanceLabel(status: OrderStatus): string {
 }
 
 export function getSellerCtaLabel(actions: OrderAvailableActions, status: OrderStatus): string {
+  if (actions.can_approve_contest) {
+    return 'Aprovar contestacao';
+  }
+
   return actions.can_advance ? getSellerAdvanceLabel(status) : 'Ver pedido';
 }
 
@@ -211,7 +220,8 @@ function getTransitionLabel(action: string): string {
     advance: 'Fluxo operacional avancou',
     cancel: 'Pedido cancelado',
     deliver: 'Entrega confirmada pelo buyer',
-    contest: 'Compra contestada'
+    contest: 'Compra contestada',
+    approve_contest: 'Contestacao aprovada'
   };
 
   return labels[action] ?? toTitle(action);

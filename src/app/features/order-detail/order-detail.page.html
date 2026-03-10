@@ -315,11 +315,23 @@
                 </button>
               }
 
+              @if (order()!.available_actions.can_approve_contest) {
+                <button
+                  type="button"
+                  (click)="onApproveContest()"
+                  [disabled]="busyAction() !== null"
+                  class="w-full border border-rose-400/35 bg-rose-400/10 px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-rose-100 transition hover:border-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {{ busyAction() === 'approve_contest' ? 'Aprovando...' : 'Aprovar contestacao' }}
+                </button>
+              }
+
               @if (
                 !order()!.available_actions.can_cancel &&
                 !order()!.available_actions.can_deliver &&
                 !order()!.available_actions.can_contest &&
-                !order()!.available_actions.can_advance
+                !order()!.available_actions.can_advance &&
+                !order()!.available_actions.can_approve_contest
               ) {
                 <p class="border border-border bg-surface px-4 py-3 text-sm text-text-secondary">
                   Nenhuma acao disponivel para o status atual.
@@ -330,6 +342,12 @@
             @if (order()!.available_actions.can_refund) {
               <p class="mt-4 border border-purple/25 bg-purple/10 px-3 py-3 text-sm leading-6 text-purple-100">
                 Cancelar agora gera estorno automatico ao buyer. Nao existe endpoint de refund separado para esta acao.
+              </p>
+            }
+
+            @if (order()!.available_actions.can_approve_contest) {
+              <p class="mt-4 border border-rose-400/25 bg-rose-400/10 px-3 py-3 text-sm leading-6 text-rose-100">
+                Aprovar a contestacao estorna a compra para o comprador, debita o saldo do vendedor e encerra a disputa.
               </p>
             }
           </section>

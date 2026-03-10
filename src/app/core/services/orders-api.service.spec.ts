@@ -48,6 +48,7 @@ describe('OrdersApiService', () => {
             actor_role: 'buyer',
             available_actions: {
               can_advance: false,
+              can_approve_contest: false,
               can_cancel: true,
               can_refund: true,
               can_deliver: false,
@@ -93,6 +94,7 @@ describe('OrdersApiService', () => {
           actor_role: 'buyer',
           available_actions: {
             can_advance: false,
+            can_approve_contest: false,
             can_cancel: true,
             can_refund: true,
             can_deliver: false,
@@ -143,6 +145,15 @@ describe('OrdersApiService', () => {
     service.advanceOrder('ord-1').subscribe();
 
     const request = httpMock.expectOne('http://localhost:3000/orders/ord-1/advance');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({});
+    request.flush({ data: { id: 'ord-1', items: [], transitions: [] } });
+  });
+
+  it('should call POST /orders/:id/approve_contest', () => {
+    service.approveContest('ord-1').subscribe();
+
+    const request = httpMock.expectOne('http://localhost:3000/orders/ord-1/approve_contest');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({});
     request.flush({ data: { id: 'ord-1', items: [], transitions: [] } });

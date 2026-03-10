@@ -12,7 +12,7 @@ import {
   SellerFinanceSnapshot
 } from '../../core/services/seller-finance-api.service';
 
-type OrderMutation = 'cancel' | 'deliver' | 'contest' | 'advance' | null;
+type OrderMutation = 'cancel' | 'deliver' | 'contest' | 'advance' | 'approve_contest' | null;
 type FinanceCardKind = 'pending' | 'credited' | 'mixed';
 
 interface RatingDraft {
@@ -138,6 +138,19 @@ export class OrderDetailPageComponent implements OnInit {
     }
 
     this.runMutation('advance', this.ordersApi.advanceOrder(currentOrder.id), 'Pedido avancado com sucesso.');
+  }
+
+  onApproveContest(): void {
+    const currentOrder = this.order();
+    if (!currentOrder || !currentOrder.available_actions.can_approve_contest || this.busyAction()) {
+      return;
+    }
+
+    this.runMutation(
+      'approve_contest',
+      this.ordersApi.approveContest(currentOrder.id),
+      'Contestacao aprovada e pedido reembolsado com sucesso.'
+    );
   }
 
   retryLoad(): void {
@@ -295,6 +308,7 @@ export class OrderDetailPageComponent implements OnInit {
       confirmed: 'Confirmado',
       delivered: 'Entregue',
       contested: 'Contestado',
+      refunded: 'Reembolsado',
       cancelled: 'Cancelado',
       canceled: 'Cancelado'
     };
@@ -375,15 +389,22 @@ export class OrderDetailPageComponent implements OnInit {
       return 'Pedido nao encontrado ou indisponivel para este perfil.';
     }
 
+    if (errorCode === 'saldo insuficiente' && action === 'approve_contest') {
+      return 'Saldo insuficiente para concluir o estorno. O seller precisa recompor a wallet antes de aprovar a contestacao.';
+    }
+
     if (errorCode === 'payload invalido') {
-      return 'A acao nao esta mais disponivel para o status atual do pedido.';
+      return action === 'approve_contest'
+        ? 'Este pedido nao esta mais elegivel para aprovacao da contestacao.'
+        : 'A acao nao esta mais disponivel para o status atual do pedido.';
     }
 
     const labels: Record<Exclude<OrderMutation, null>, string> = {
       cancel: 'cancelar',
       deliver: 'confirmar a entrega de',
       contest: 'contestar',
-      advance: 'avancar'
+      advance: 'avancar',
+      approve_contest: 'aprovar a contestacao de'
     };
 
     return `Nao foi possivel ${labels[action]} este pedido no momento.`;

@@ -67,6 +67,14 @@ export class OrdersApiService {
     );
   }
 
+  approveContest(orderId: string): Observable<OrderDetailResponse> {
+    return this.http.post<RawOrderDetailResponse>(this.apiConfig.buildUrl(`/orders/${orderId}/approve_contest`), {}).pipe(
+      map((response) => ({
+        data: this.extractOrder(response)
+      }))
+    );
+  }
+
   rateOrderItem(orderId: string, itemId: string, payload: OrderItemRatingPayload): Observable<OrderItemRatingResponse> {
     return this.http.post<OrderItemRatingResponse>(this.apiConfig.buildUrl(`/orders/${orderId}/items/${itemId}/rating`), payload);
   }

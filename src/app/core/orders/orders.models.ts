@@ -6,12 +6,14 @@ export type OrderStatus =
   | 'confirmed'
   | 'delivered'
   | 'contested'
+  | 'refunded'
   | 'cancelled'
   | 'canceled'
   | string;
 
 export interface OrderAvailableActions {
   can_advance: boolean;
+  can_approve_contest: boolean;
   can_cancel: boolean;
   can_refund: boolean;
   can_deliver: boolean;

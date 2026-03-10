@@ -26,6 +26,7 @@ describe('OrderDetailPageComponent', () => {
     updated_at: '2026-03-10T10:10:00Z',
     available_actions: {
       can_advance: false,
+      can_approve_contest: false,
       can_cancel: true,
       can_refund: true,
       can_deliver: false,
@@ -65,6 +66,7 @@ describe('OrderDetailPageComponent', () => {
       'deliverOrder',
       'contestOrder',
       'advanceOrder',
+      'approveContest',
       'rateOrderItem'
     ]);
     snackBarSpy = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
@@ -77,6 +79,7 @@ describe('OrderDetailPageComponent', () => {
     ordersApiSpy.deliverOrder.and.returnValue(of(response));
     ordersApiSpy.contestOrder.and.returnValue(of(response));
     ordersApiSpy.advanceOrder.and.returnValue(of(response));
+    ordersApiSpy.approveContest.and.returnValue(of(response));
     ordersApiSpy.rateOrderItem.and.returnValue(
       of({
         data: {
@@ -197,6 +200,7 @@ describe('OrderDetailPageComponent', () => {
       status: 'in_separation',
       available_actions: {
         can_advance: true,
+        can_approve_contest: false,
         can_cancel: false,
         can_refund: false,
         can_deliver: false,
@@ -228,5 +232,68 @@ describe('OrderDetailPageComponent', () => {
     expect(host.textContent).toContain('Avancar para confirmado');
     expect(host.textContent).toContain('Fluxo operacional avancou');
     expect(host.textContent).toContain('Seller');
+  });
+
+  it('should render approve contest action for contested seller orders and call endpoint', async () => {
+    const refundedResponse: OrderDetailResponse = {
+      data: {
+        ...baseDetail,
+        actor_role: 'seller',
+        status: 'refunded',
+        available_actions: {
+          can_advance: false,
+          can_approve_contest: false,
+          can_cancel: false,
+          can_refund: false,
+          can_deliver: false,
+          can_contest: false,
+          can_rate: false
+        },
+        transitions: [
+          ...baseDetail.transitions,
+          {
+            id: 'transition-approve',
+            from_status: 'contested',
+            to_status: 'refunded',
+            action: 'approve_contest',
+            actor_id: 'seller-1',
+            actor_role: 'seller',
+            position: 2,
+            metadata: null,
+            created_at: '2026-03-10T10:15:00Z'
+          }
+        ]
+      }
+    };
+
+    await configure('seller', {
+      ...baseDetail,
+      actor_role: 'seller',
+      status: 'contested',
+      available_actions: {
+        can_advance: false,
+        can_approve_contest: true,
+        can_cancel: false,
+        can_refund: false,
+        can_deliver: false,
+        can_contest: false,
+        can_rate: false
+      }
+    });
+    ordersApiSpy.approveContest.and.returnValue(of(refundedResponse));
+
+    fixture = TestBed.createComponent(OrderDetailPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Aprovar contestacao');
+    expect(host.textContent).toContain('debita o saldo do vendedor');
+
+    component.onApproveContest();
+    fixture.detectChanges();
+
+    expect(ordersApiSpy.approveContest).toHaveBeenCalledWith('order-1');
+    expect(component.order()?.status).toBe('refunded');
   });
 });

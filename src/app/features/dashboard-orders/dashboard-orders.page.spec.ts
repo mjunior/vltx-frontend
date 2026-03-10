@@ -26,6 +26,7 @@ describe('DashboardOrdersPageComponent', () => {
         updated_at: '2026-03-10T10:00:00Z',
         available_actions: {
           can_advance: false,
+          can_approve_contest: false,
           can_cancel: true,
           can_refund: true,
           can_deliver: false,
@@ -56,6 +57,7 @@ describe('DashboardOrdersPageComponent', () => {
         updated_at: '2026-03-10T10:05:00Z',
         available_actions: {
           can_advance: true,
+          can_approve_contest: false,
           can_cancel: false,
           can_refund: false,
           can_deliver: false,
@@ -189,5 +191,30 @@ describe('DashboardOrdersPageComponent', () => {
     expect(component.orders().length).toBe(1);
     expect(host.textContent).toContain('Nao foi possivel carregar o financeiro seller no momento.');
     expect(host.textContent).toContain('Mouse gamer');
+  });
+
+  it('should render approve contest cta for contested seller orders', async () => {
+    await configure('seller');
+    ordersApiSpy.listOrders.and.returnValue(
+      of({
+        data: [
+          {
+            ...ordersResponse.data[1],
+            status: 'contested',
+            available_actions: {
+              ...ordersResponse.data[1].available_actions,
+              can_advance: false,
+              can_approve_contest: true
+            }
+          }
+        ]
+      })
+    );
+
+    fixture = TestBed.createComponent(DashboardOrdersPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Aprovar contestacao');
   });
 });
