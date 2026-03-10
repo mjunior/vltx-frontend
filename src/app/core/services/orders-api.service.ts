@@ -3,7 +3,14 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { ApiConfigService } from '../config/api-config.service';
-import { OrderDetailResponse, OrdersListResponse, RawOrderDetailResponse, RawOrdersListResponse } from '../orders/orders.models';
+import {
+  OrderDetailResponse,
+  OrderItemRatingPayload,
+  OrderItemRatingResponse,
+  OrdersListResponse,
+  RawOrderDetailResponse,
+  RawOrdersListResponse
+} from '../orders/orders.models';
 
 @Injectable({
   providedIn: 'root'
@@ -58,6 +65,10 @@ export class OrdersApiService {
         data: this.extractOrder(response)
       }))
     );
+  }
+
+  rateOrderItem(orderId: string, itemId: string, payload: OrderItemRatingPayload): Observable<OrderItemRatingResponse> {
+    return this.http.post<OrderItemRatingResponse>(this.apiConfig.buildUrl(`/orders/${orderId}/items/${itemId}/rating`), payload);
   }
 
   private extractOrders(response: RawOrdersListResponse): OrdersListResponse['data'] {

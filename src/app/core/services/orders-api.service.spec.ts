@@ -147,4 +147,28 @@ describe('OrdersApiService', () => {
     expect(request.request.body).toEqual({});
     request.flush({ data: { id: 'ord-1', items: [], transitions: [] } });
   });
+
+  it('should call POST /orders/:order_id/items/:id/rating', () => {
+    service.rateOrderItem('ord-1', 'item-1', {
+      rating: {
+        score: 5,
+        comment: 'Produto excelente'
+      }
+    }).subscribe();
+
+    const request = httpMock.expectOne('http://localhost:3000/orders/ord-1/items/item-1/rating');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      rating: {
+        score: 5,
+        comment: 'Produto excelente'
+      }
+    });
+    request.flush({
+      data: {
+        product_rating_id: 'pr-1',
+        seller_rating_id: 'sr-1'
+      }
+    });
+  });
 });

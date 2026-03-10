@@ -3,12 +3,14 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { OrdersApiService } from '../../core/services/orders-api.service';
 import { OrdersListResponse } from '../../core/orders/orders.models';
+import { SellerFinanceApiService } from '../../core/services/seller-finance-api.service';
 import { DashboardOrdersPageComponent } from './dashboard-orders.page';
 
 describe('DashboardOrdersPageComponent', () => {
   let fixture: ComponentFixture<DashboardOrdersPageComponent>;
   let component: DashboardOrdersPageComponent;
   let ordersApiSpy: jasmine.SpyObj<OrdersApiService>;
+  let sellerFinanceApiSpy: jasmine.SpyObj<SellerFinanceApiService>;
 
   const ordersResponse: OrdersListResponse = {
     data: [
@@ -77,12 +79,44 @@ describe('DashboardOrdersPageComponent', () => {
 
   async function configure(role: 'buyer' | 'seller'): Promise<void> {
     ordersApiSpy = jasmine.createSpyObj<OrdersApiService>('OrdersApiService', ['listOrders']);
+    sellerFinanceApiSpy = jasmine.createSpyObj<SellerFinanceApiService>('SellerFinanceApiService', ['getFinance']);
+    sellerFinanceApiSpy.getFinance.and.returnValue(
+      of({
+        data: {
+          seller_id: 'seller-1',
+          pending_total_cents: 3000,
+          pending_total: '30.00',
+          credited_total_cents: 9000,
+          credited_total: '90.00',
+          pending_receivables: [
+            {
+              order_id: 'seller-order-1',
+              buyer_id: 'buyer-2',
+              amount_cents: 3000,
+              amount: '30.00',
+              status: 'pending',
+              order_status: 'paid'
+            }
+          ],
+          transaction_history: [
+            {
+              order_id: 'seller-order-1',
+              amount_cents: 9000,
+              amount: '90.00',
+              transaction_type: 'credit',
+              order_status: 'delivered'
+            }
+          ]
+        }
+      })
+    );
 
     await TestBed.configureTestingModule({
       imports: [DashboardOrdersPageComponent],
       providers: [
         provideRouter([]),
         { provide: OrdersApiService, useValue: ordersApiSpy },
+        { provide: SellerFinanceApiService, useValue: sellerFinanceApiSpy },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -123,6 +157,9 @@ describe('DashboardOrdersPageComponent', () => {
     expect(component.orders().length).toBe(1);
     const host = fixture.nativeElement as HTMLElement;
     expect(host.textContent).toContain('Vendas');
+    expect(host.textContent).toContain('Total pendente');
+    expect(host.textContent).toContain('Recebiveis pendentes');
+    expect(host.textContent).toContain('Creditos liberados');
     expect(host.textContent).toContain('Avancar para confirmado');
     expect(host.textContent).not.toContain('Teclado mecanico');
   });
@@ -137,5 +174,20 @@ describe('DashboardOrdersPageComponent', () => {
 
     expect(component.errorMessage()).toBe('Sessao invalida. Faca login novamente.');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Tentar novamente');
+  });
+
+  it('should keep seller orders visible when finance request fails', async () => {
+    await configure('seller');
+    ordersApiSpy.listOrders.and.returnValue(of(ordersResponse));
+    sellerFinanceApiSpy.getFinance.and.returnValue(throwError(() => ({ error: { error: 'payload invalido' } })));
+
+    fixture = TestBed.createComponent(DashboardOrdersPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(component.orders().length).toBe(1);
+    expect(host.textContent).toContain('Nao foi possivel carregar o financeiro seller no momento.');
+    expect(host.textContent).toContain('Mouse gamer');
   });
 });

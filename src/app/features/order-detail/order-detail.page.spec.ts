@@ -4,6 +4,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { of } from 'rxjs';
 import { OrdersApiService } from '../../core/services/orders-api.service';
 import { OrderDetail, OrderDetailResponse } from '../../core/orders/orders.models';
+import { SellerFinanceApiService } from '../../core/services/seller-finance-api.service';
 import { OrderDetailPageComponent } from './order-detail.page';
 
 describe('OrderDetailPageComponent', () => {
@@ -11,6 +12,7 @@ describe('OrderDetailPageComponent', () => {
   let component: OrderDetailPageComponent;
   let ordersApiSpy: jasmine.SpyObj<OrdersApiService>;
   let snackBarSpy: jasmine.SpyObj<MatSnackBar>;
+  let sellerFinanceApiSpy: jasmine.SpyObj<SellerFinanceApiService>;
 
   const baseDetail: OrderDetail = {
     id: 'order-1',
@@ -62,9 +64,11 @@ describe('OrderDetailPageComponent', () => {
       'cancelOrder',
       'deliverOrder',
       'contestOrder',
-      'advanceOrder'
+      'advanceOrder',
+      'rateOrderItem'
     ]);
     snackBarSpy = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    sellerFinanceApiSpy = jasmine.createSpyObj<SellerFinanceApiService>('SellerFinanceApiService', ['getFinance']);
 
     const response: OrderDetailResponse = { data: responseData };
 
@@ -73,12 +77,43 @@ describe('OrderDetailPageComponent', () => {
     ordersApiSpy.deliverOrder.and.returnValue(of(response));
     ordersApiSpy.contestOrder.and.returnValue(of(response));
     ordersApiSpy.advanceOrder.and.returnValue(of(response));
+    ordersApiSpy.rateOrderItem.and.returnValue(
+      of({
+        data: {
+          product_rating_id: 'pr-1',
+          seller_rating_id: 'sr-1'
+        }
+      })
+    );
+    sellerFinanceApiSpy.getFinance.and.returnValue(
+      of({
+        data: {
+          seller_id: 'seller-1',
+          pending_total_cents: 3000,
+          pending_total: '30.00',
+          credited_total_cents: 9000,
+          credited_total: '90.00',
+          pending_receivables: [
+            {
+              order_id: 'order-1',
+              buyer_id: 'buyer-1',
+              amount_cents: 3000,
+              amount: '30.00',
+              status: 'pending',
+              order_status: 'paid'
+            }
+          ],
+          transaction_history: []
+        }
+      })
+    );
 
     await TestBed.configureTestingModule({
       imports: [OrderDetailPageComponent],
       providers: [
         provideRouter([]),
         { provide: OrdersApiService, useValue: ordersApiSpy },
+        { provide: SellerFinanceApiService, useValue: sellerFinanceApiSpy },
         { provide: MatSnackBar, useValue: snackBarSpy },
         {
           provide: ActivatedRoute,
@@ -107,6 +142,39 @@ describe('OrderDetailPageComponent', () => {
     expect(host.textContent).toContain('estorno automatico');
     expect(host.textContent).not.toContain('Marcar como entregue');
     expect(host.textContent).toContain('Checkout dividido');
+  });
+
+  it('should render inline rating form only for eligible buyer items and submit it once', async () => {
+    await configure('buyer', {
+      ...baseDetail,
+      status: 'delivered',
+      items: [
+        {
+          ...baseDetail.items[0],
+          available_actions: { can_rate: true }
+        }
+      ]
+    });
+
+    fixture = TestBed.createComponent(OrderDetailPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Avaliar item');
+
+    component.updateRatingComment('item-1', 'Produto excelente');
+    component.updateRatingScore('item-1', 5);
+    component.submitRating('item-1');
+    fixture.detectChanges();
+
+    expect(ordersApiSpy.rateOrderItem).toHaveBeenCalledWith('order-1', 'item-1', {
+      rating: {
+        score: 5,
+        comment: 'Produto excelente'
+      }
+    });
+    expect(host.textContent).toContain('Avaliacao enviada');
   });
 
   it('should call cancel endpoint when buyer cancels an eligible order', async () => {
@@ -156,6 +224,7 @@ describe('OrderDetailPageComponent', () => {
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Recebivel pendente');
     expect(host.textContent).toContain('Avancar para confirmado');
     expect(host.textContent).toContain('Fluxo operacional avancou');
     expect(host.textContent).toContain('Seller');

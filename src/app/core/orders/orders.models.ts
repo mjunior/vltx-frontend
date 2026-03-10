@@ -33,6 +33,20 @@ export interface OrderItem {
   available_actions: OrderItemAvailableActions;
 }
 
+export interface OrderItemRatingPayload {
+  rating: {
+    score: number;
+    comment: string;
+  };
+}
+
+export interface OrderItemRatingResponse {
+  data: {
+    product_rating_id: string;
+    seller_rating_id: string;
+  };
+}
+
 export interface OrderTransition {
   id: string;
   from_status: OrderStatus | null;

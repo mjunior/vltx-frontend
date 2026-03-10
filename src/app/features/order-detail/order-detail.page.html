@@ -107,6 +107,81 @@
                     <p class="mt-2 text-xl font-semibold text-white">{{ item.subtotalLabel }}</p>
                     <p class="mt-1 text-sm text-text-secondary">{{ item.unitPriceLabel }} por unidade</p>
                   </div>
+
+                  @if (role() === 'buyer' && item.available_actions.can_rate) {
+                    <div class="md:col-span-3">
+                      @if (ratingState(item.id).submitted) {
+                        <div class="border border-emerald-500/30 bg-emerald-500/10 p-4">
+                          <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Avaliacao enviada</p>
+                          <p class="mt-2 text-sm text-emerald-100">
+                            Produto e seller receberam sua avaliacao em uma unica submissao.
+                          </p>
+                          <p class="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-emerald-200/80">
+                            Product rating #{{ ratingState(item.id).productRatingId }}
+                          </p>
+                          <p class="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-emerald-200/80">
+                            Seller rating #{{ ratingState(item.id).sellerRatingId }}
+                          </p>
+                        </div>
+                      } @else {
+                        <div class="border border-purple/25 bg-purple/10 p-4">
+                          <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">Avaliar item</p>
+                          <p class="mt-2 text-sm text-purple-100">
+                            Uma unica avaliacao alimenta reputacao de produto e seller para este item comprado.
+                          </p>
+
+                          <div class="mt-4">
+                            <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">Nota</p>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                              @for (score of [1, 2, 3, 4, 5]; track score) {
+                                <button
+                                  type="button"
+                                  (click)="updateRatingScore(item.id, score)"
+                                  [disabled]="ratingState(item.id).submitting"
+                                  class="border px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] transition disabled:cursor-not-allowed disabled:opacity-60"
+                                  [class.border-amber-400]="ratingDraft(item.id).score === score"
+                                  [class.bg-amber-400/10]="ratingDraft(item.id).score === score"
+                                  [class.text-amber-300]="ratingDraft(item.id).score === score"
+                                  [class.border-border]="ratingDraft(item.id).score !== score"
+                                  [class.bg-surface]="ratingDraft(item.id).score !== score"
+                                  [class.text-text-secondary]="ratingDraft(item.id).score !== score"
+                                >
+                                  {{ score }} ★
+                                </button>
+                              }
+                            </div>
+                          </div>
+
+                          <label class="mt-4 block">
+                            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">Comentario</span>
+                            <textarea
+                              rows="4"
+                              [ngModel]="ratingDraft(item.id).comment"
+                              (ngModelChange)="updateRatingComment(item.id, $event)"
+                              [disabled]="ratingState(item.id).submitting"
+                              class="mt-2 w-full border border-border bg-surface px-3 py-3 text-sm text-white outline-none transition placeholder:text-text-muted focus:border-purple"
+                              placeholder="Conte como foi a experiencia com o produto e a entrega."
+                            ></textarea>
+                          </label>
+
+                          @if (ratingState(item.id).error) {
+                            <p class="mt-3 text-sm text-red-bright">{{ ratingState(item.id).error }}</p>
+                          }
+
+                          <div class="mt-4 flex justify-end">
+                            <button
+                              type="button"
+                              (click)="submitRating(item.id)"
+                              [disabled]="ratingState(item.id).submitting"
+                              class="bg-[linear-gradient(135deg,var(--purple),var(--red))] px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {{ ratingState(item.id).submitting ? 'Enviando avaliacao...' : 'Enviar avaliacao' }}
+                            </button>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
                 </article>
               }
             </div>
@@ -153,6 +228,44 @@
         </div>
 
         <aside class="space-y-6">
+          @if (role() === 'seller' && financeContext(); as financeContext) {
+            <section class="border border-border bg-panel p-5">
+              <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Financeiro</p>
+              <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white">{{ financeCardTitle() }}</h2>
+              <p class="mt-3 text-sm leading-6 text-text-secondary">{{ financeCardDescription() }}</p>
+
+              @if (financeContext.pending) {
+                <div class="mt-5 border border-amber-500/25 bg-amber-500/10 p-4">
+                  <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-amber-300">
+                    {{ financeStatusLabel(financeContext.pending.status) }}
+                  </p>
+                  <p class="mt-2 font-['Bebas_Neue'] text-4xl leading-none tracking-[0.04em] text-white">
+                    {{ formatCurrencyFromCents(financeContext.pending.amount_cents) }}
+                  </p>
+                  <p class="mt-2 text-sm text-amber-50/80">
+                    Status do pedido: {{ financeOrderStatusLabel(financeContext.pending.order_status) }}
+                  </p>
+                </div>
+              }
+
+              @if (financeContext.credited) {
+                <div class="mt-4 border border-emerald-500/25 bg-emerald-500/10 p-4">
+                  <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">Credito liberado</p>
+                  <p class="mt-2 font-['Bebas_Neue'] text-4xl leading-none tracking-[0.04em] text-white">
+                    {{ formatCurrencyFromCents(financeContext.credited.amount_cents) }}
+                  </p>
+                  <p class="mt-2 text-sm text-emerald-50/80">
+                    Status do pedido: {{ financeOrderStatusLabel(financeContext.credited.order_status) }}
+                  </p>
+                </div>
+              }
+
+              @if (sellerFinanceError()) {
+                <p class="mt-4 text-sm text-red-bright">{{ sellerFinanceError() }}</p>
+              }
+            </section>
+          }
+
           <section class="border border-border bg-panel p-5">
             <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Acoes disponiveis</p>
             <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white">Operacoes</h2>

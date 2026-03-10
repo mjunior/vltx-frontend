@@ -29,6 +29,148 @@
       </section>
     }
 
+    @if (role() === 'seller') {
+      <section class="mt-6 space-y-6">
+        @if (financeState() === 'loading') {
+          <div class="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)]">
+            <div class="grid gap-4 md:grid-cols-2">
+              @for (_item of [1, 2]; track $index) {
+                <div class="h-40 animate-pulse border border-border bg-panel"></div>
+              }
+            </div>
+            <div class="h-40 animate-pulse border border-border bg-panel"></div>
+          </div>
+        } @else if (financeState() === 'error') {
+          <div class="space-y-3 border border-red/35 bg-red/10 p-4">
+            <p class="text-sm text-red-bright">{{ financeErrorMessage() }}</p>
+            <button
+              type="button"
+              (click)="retryFinanceLoad()"
+              class="border border-red/40 bg-surface px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-red-bright transition hover:border-red hover:text-red-bright"
+            >
+              Recarregar financeiro
+            </button>
+          </div>
+        } @else if (financeState() === 'success') {
+          <div class="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
+            <div class="grid gap-4 md:grid-cols-2">
+              <article class="relative overflow-hidden border border-amber-500/30 bg-[radial-gradient(circle_at_top_left,rgba(245,158,11,0.28),rgba(20,20,32,0.94)_58%,rgba(10,10,18,0.98)_100%)] p-6 shadow-[0_0_0_1px_rgba(245,158,11,0.16)_inset,0_24px_70px_rgba(245,158,11,0.14)]">
+                <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-400/20 blur-3xl"></div>
+                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-amber-100">Total pendente</p>
+                <p class="mt-4 font-['Bebas_Neue'] text-6xl leading-none tracking-[0.04em] text-white">{{ pendingTotalLabel() }}</p>
+                <p class="mt-4 max-w-sm text-sm leading-6 text-amber-50/80">
+                  Valor que ainda nao virou saldo real e depende da confirmacao de entrega.
+                </p>
+              </article>
+
+              <article class="relative overflow-hidden border border-emerald-500/30 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.26),rgba(20,20,32,0.94)_58%,rgba(10,10,18,0.98)_100%)] p-6 shadow-[0_0_0_1px_rgba(16,185,129,0.16)_inset,0_24px_70px_rgba(16,185,129,0.14)]">
+                <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-emerald-400/20 blur-3xl"></div>
+                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-100">Credito liberado</p>
+                <p class="mt-4 font-['Bebas_Neue'] text-6xl leading-none tracking-[0.04em] text-white">{{ creditedTotalLabel() }}</p>
+                <p class="mt-4 max-w-sm text-sm leading-6 text-emerald-50/80">
+                  Total que ja entrou na wallet apos a entrega ser confirmada pelo buyer.
+                </p>
+              </article>
+            </div>
+
+            <article class="border border-border bg-panel p-5">
+              <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Visao rapida</p>
+              <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white">Leitura financeira</h2>
+              <div class="mt-5 space-y-3 text-sm text-text-secondary">
+                <p>Recebiveis pendentes: <span class="text-white">{{ pendingReceivables().length }}</span></p>
+                <p>Creditos registrados: <span class="text-white">{{ creditedHistory().length }}</span></p>
+                <p>Vendas operacionais: <span class="text-white">{{ loading() ? '--' : orders().length }}</span></p>
+              </div>
+            </article>
+          </div>
+
+          <div class="grid gap-6 xl:grid-cols-2">
+            <section class="border border-border bg-panel">
+              <header class="flex items-end justify-between gap-3 border-b border-border px-5 py-4">
+                <div>
+                  <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Financeiro</p>
+                  <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white">Recebiveis pendentes</h2>
+                </div>
+                <p class="text-sm text-text-secondary">Por pedido</p>
+              </header>
+
+              @if (pendingReceivables().length === 0) {
+                <div class="px-5 py-8 text-sm text-text-secondary">Nenhum recebivel pendente no momento.</div>
+              } @else {
+                <div class="divide-y divide-border">
+                  @for (receivable of pendingReceivables(); track trackByOrderId($index, receivable)) {
+                    <article class="grid gap-4 px-5 py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                      <div>
+                        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-amber-300">
+                          {{ sellerFinanceStatusLabel(receivable.status) }}
+                        </p>
+                        <h3 class="mt-2 text-xl font-semibold text-white">Pedido #{{ receivable.order_id | slice:0:8 }}</h3>
+                        <p class="mt-2 text-sm text-text-secondary">
+                          Status do pedido: {{ orderStatusLabel(receivable.order_status) }}
+                        </p>
+                      </div>
+                      <div class="md:text-right">
+                        <p class="font-['Bebas_Neue'] text-4xl leading-none tracking-[0.04em] text-white">
+                          {{ formatCurrencyFromCents(receivable.amount_cents) }}
+                        </p>
+                        <a
+                          [routerLink]="['/dashboard/sales', receivable.order_id]"
+                          class="mt-3 inline-flex border border-border bg-surface px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent"
+                        >
+                          Abrir pedido
+                        </a>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="border border-border bg-panel">
+              <header class="flex items-end justify-between gap-3 border-b border-border px-5 py-4">
+                <div>
+                  <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Wallet do seller</p>
+                  <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white">Creditos liberados</h2>
+                </div>
+                <p class="text-sm text-text-secondary">Historico</p>
+              </header>
+
+              @if (creditedHistory().length === 0) {
+                <div class="px-5 py-8 text-sm text-text-secondary">Nenhum credito liberado ainda.</div>
+              } @else {
+                <div class="divide-y divide-border">
+                  @for (transaction of creditedHistory(); track trackByOrderId($index, transaction)) {
+                    <article class="grid gap-4 px-5 py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                      <div>
+                        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">
+                          {{ transactionTypeLabel(transaction.transaction_type) }}
+                        </p>
+                        <h3 class="mt-2 text-xl font-semibold text-white">Pedido #{{ transaction.order_id | slice:0:8 }}</h3>
+                        <p class="mt-2 text-sm text-text-secondary">
+                          Status do pedido: {{ orderStatusLabel(transaction.order_status) }}
+                        </p>
+                      </div>
+                      <div class="md:text-right">
+                        <p class="font-['Bebas_Neue'] text-4xl leading-none tracking-[0.04em] text-white">
+                          {{ formatCurrencyFromCents(transaction.amount_cents) }}
+                        </p>
+                        <a
+                          [routerLink]="['/dashboard/sales', transaction.order_id]"
+                          class="mt-3 inline-flex border border-border bg-surface px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-text-secondary transition hover:border-purple hover:text-accent"
+                        >
+                          Ver detalhe
+                        </a>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+        }
+      </section>
+    }
+
     @if (loading()) {
       <div class="mt-6 space-y-3">
         @for (_item of [1, 2, 3]; track $index) {
@@ -56,7 +198,18 @@
         <p class="mt-3 text-sm text-text-secondary">{{ emptyMessage() }}</p>
       </div>
     } @else {
-      <div class="mt-6 space-y-3">
+      <div class="mt-6">
+        @if (role() === 'seller') {
+          <header class="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">Operacao</p>
+              <h2 class="mt-2 font-['Bebas_Neue'] text-3xl tracking-[0.08em] text-white">Pedidos recebidos</h2>
+            </div>
+            <p class="text-sm text-text-secondary">Fluxo operacional seller</p>
+          </header>
+        }
+
+        <div class="space-y-3">
         @for (order of orders(); track trackById($index, order)) {
           <article class="grid gap-5 border border-border bg-panel p-5 transition hover:border-purple/45 hover:bg-white/[0.02] lg:grid-cols-[minmax(0,1.5fr)_0.85fr_0.7fr] lg:items-center">
             <div class="min-w-0">
@@ -95,6 +248,7 @@
             </div>
           </article>
         }
+        </div>
       </div>
     }
   </div>
