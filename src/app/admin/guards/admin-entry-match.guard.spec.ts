@@ -37,6 +37,20 @@ describe('adminEntryCanMatch', () => {
     expect(result).toBeTrue();
   });
 
+  it('always matches for /admin/login', async () => {
+    adminSessionSpy.hasValidAccessToken.and.returnValue(false);
+    adminSessionSpy.hasValidRefreshToken.and.returnValue(false);
+
+    const result = await resolveCanMatchResult(
+      TestBed.runInInjectionContext(() =>
+        adminEntryCanMatch({} as never, [new UrlSegment('login', {})]),
+      ),
+    );
+
+    expect(result).toBeTrue();
+    expect(routerSpy.createUrlTree).not.toHaveBeenCalled();
+  });
+
   it('redirects to admin login when unauthenticated', async () => {
     adminSessionSpy.hasValidAccessToken.and.returnValue(false);
     adminSessionSpy.hasValidRefreshToken.and.returnValue(false);
