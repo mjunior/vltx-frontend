@@ -13,6 +13,7 @@ export interface ProfileResponse {
     id: string;
     name: string | null;
     address: string | null;
+    photo_url?: string | null;
   };
 }
 
@@ -25,5 +26,12 @@ export class ProfileApiService {
 
   updateProfile(payload: UpdateProfileRequest): Observable<ProfileResponse> {
     return this.http.patch<ProfileResponse>(this.apiConfig.buildUrl('/profile'), payload);
+  }
+
+  uploadProfilePhoto(file: File): Observable<ProfileResponse> {
+    const formData = new FormData();
+    formData.append('photo', file, file.name);
+
+    return this.http.post<ProfileResponse>(this.apiConfig.buildUrl('/profile/photo'), formData);
   }
 }

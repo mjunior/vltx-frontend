@@ -1,0 +1,95 @@
+<div
+  class="min-h-screen bg-[radial-gradient(circle_at_top_left,#1e293bcc_0,#08111f_45%,#05070d_100%)] text-slate-100"
+>
+  <div class="pointer-events-none fixed inset-0 overflow-hidden">
+    <div class="absolute left-[6%] top-12 h-40 w-40 rounded-full bg-cyan-400/10 blur-3xl"></div>
+    <div class="absolute right-[12%] top-24 h-56 w-56 rounded-full bg-amber-300/10 blur-3xl"></div>
+    <div
+      class="absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.04)_1px,transparent_1px)] bg-[size:72px_72px] opacity-30"
+    ></div>
+  </div>
+
+  <div
+    class="relative mx-auto flex min-h-screen w-full max-w-[1600px] flex-col px-4 py-4 md:px-6 lg:flex-row lg:gap-6 lg:px-8 lg:py-8"
+  >
+    <aside
+      class="border border-white/10 bg-slate-950/70 p-5 backdrop-blur-xl lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)] lg:w-[280px] lg:p-6"
+    >
+      <div class="border-b border-white/10 pb-4">
+        <p class="font-['IBM_Plex_Mono'] text-xs uppercase tracking-[0.28em] text-cyan-100">
+          Painel
+        </p>
+      </div>
+
+      <nav class="mt-5 space-y-1.5" aria-label="Admin navigation">
+        @for (item of navItems; track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="border-cyan-300/35 bg-cyan-300/10 text-white"
+            class="flex items-center justify-between border border-transparent px-3 py-3 text-sm text-slate-300 transition hover:border-white/10 hover:bg-white/[0.04] hover:text-white"
+          >
+            <span class="font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em]">{{
+              item.label
+            }}</span>
+            <span class="text-xs text-slate-500">›</span>
+          </a>
+        }
+      </nav>
+
+      <div class="mt-6 border-t border-white/10 pt-4">
+        <p class="truncate text-sm text-slate-400">
+          {{ admin()?.email ?? 'Sessao administrativa' }}
+        </p>
+        <button
+          type="button"
+          (click)="onLogout()"
+          [disabled]="logoutSubmitting()"
+          class="mt-4 w-full border border-amber-200/20 bg-amber-200/10 px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.2em] text-amber-100 transition hover:border-amber-200/35 hover:bg-amber-200/15 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {{ logoutSubmitting() ? 'Encerrando' : 'Sair' }}
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 pb-6 pt-4 lg:pb-0 lg:pt-0">
+      <header class="mb-6 border border-white/10 bg-slate-950/60 p-5 backdrop-blur-xl md:p-6">
+        <p class="font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.24em] text-slate-400">
+          Visao operacional
+        </p>
+        <div class="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2
+              class="font-['Cormorant_Garamond'] text-4xl font-semibold leading-none text-white md:text-5xl"
+            >
+              {{ currentSectionLabel() }}
+            </h2>
+            <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-300/75 md:text-base">
+              KPIs, moderacao e acompanhamento centralizados para leitura rapida da operacao.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-sm text-slate-300 md:w-[360px]">
+            <div class="border border-white/10 bg-white/[0.04] p-3">
+              <p
+                class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.2em] text-slate-500"
+              >
+                Modulos
+              </p>
+              <p class="mt-2 text-base text-white">Usuarios, pedidos e produtos</p>
+            </div>
+            <div class="border border-white/10 bg-white/[0.04] p-3">
+              <p
+                class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.2em] text-slate-500"
+              >
+                Ritmo
+              </p>
+              <p class="mt-2 text-base text-white">Monitoramento em tempo real</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <router-outlet />
+    </main>
+  </div>
+</div>

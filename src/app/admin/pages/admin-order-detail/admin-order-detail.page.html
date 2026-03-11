@@ -1,0 +1,169 @@
+<section class="space-y-6">
+  @if (loading()) {
+    <div class="border border-white/10 bg-slate-950/60 p-8 text-sm text-slate-300">
+      Carregando pedido...
+    </div>
+  } @else if (notFound()) {
+    <div class="border border-white/10 bg-slate-950/60 p-8">
+      <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-rose-200/80">
+        Nao encontrado
+      </p>
+      <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl text-white">
+        Este pedido nao esta disponivel.
+      </h3>
+      <a
+        routerLink="/admin/orders"
+        class="mt-6 inline-flex border border-white/10 bg-white/[0.03] px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-slate-200 transition hover:border-cyan-300/30"
+      >
+        Voltar para pedidos
+      </a>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="space-y-3 border border-rose-300/30 bg-rose-300/10 p-5">
+      <p class="text-sm text-rose-100">{{ errorMessage() }}</p>
+      <button
+        type="button"
+        (click)="retryLoad()"
+        class="border border-rose-300/35 bg-slate-950/50 px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-rose-100 transition hover:border-rose-200/50"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (vm(); as detail) {
+    <header class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+      <article class="border border-white/10 bg-slate-950/60 p-6 backdrop-blur-xl">
+        <a
+          routerLink="/admin/orders"
+          class="inline-flex border border-white/10 bg-white/[0.03] px-3 py-2 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em] text-slate-200 transition hover:border-cyan-300/30"
+        >
+          Voltar para pedidos
+        </a>
+        <p
+          class="mt-6 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-cyan-200/70"
+        >
+          Global order detail
+        </p>
+        <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl font-semibold text-white">
+          Pedido #{{ detail.id | slice: 0 : 8 }}
+        </h3>
+
+        <div class="mt-5 flex flex-wrap items-center gap-2">
+          <span
+            class="border px-3 py-1 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em]"
+            [class]="detail.statusPillClass"
+          >
+            {{ detail.statusLabel }}
+          </span>
+          <span
+            class="border border-white/10 bg-white/[0.03] px-3 py-1 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em] text-slate-300"
+          >
+            {{ detail.actorRoleLabel }}
+          </span>
+        </div>
+      </article>
+
+      <article class="border border-white/10 bg-white/[0.03] p-6">
+        <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-500">
+          Resumo
+        </p>
+        <div class="mt-5 space-y-3 text-sm text-slate-300/80">
+          <p>Buyer {{ detail.buyerId }}</p>
+          <p>Seller {{ detail.sellerId }}</p>
+          <p>Total {{ detail.totalLabel }}</p>
+          <p>Criado em {{ detail.createdAtLabel }}</p>
+          @if (detail.updatedAtLabel; as updatedAtLabel) {
+            <p>Atualizado em {{ updatedAtLabel }}</p>
+          }
+        </div>
+      </article>
+    </header>
+
+    <div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+      <section class="border border-white/10 bg-white/[0.03]">
+        <header class="border-b border-white/10 px-5 py-4">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            Itens
+          </p>
+          <h4 class="mt-3 font-['Cormorant_Garamond'] text-3xl text-white">Resumo da compra</h4>
+        </header>
+
+        @if (detail.items.length === 0) {
+          <div class="px-5 py-8 text-sm text-slate-400">
+            Nenhum item retornado para este pedido.
+          </div>
+        } @else {
+          <div class="divide-y divide-white/10">
+            @for (item of detail.items; track trackByItemId($index, item)) {
+              <article class="grid gap-4 px-5 py-5 md:grid-cols-[minmax(0,1.4fr)_0.6fr_0.7fr]">
+                <div>
+                  <p class="text-lg font-semibold text-white">{{ item.product_title }}</p>
+                  <p
+                    class="mt-2 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em] text-slate-500"
+                  >
+                    Item {{ item.id | slice: 0 : 8 }} • Produto {{ item.product_id | slice: 0 : 8 }}
+                  </p>
+                </div>
+                <div>
+                  <p
+                    class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em] text-slate-500"
+                  >
+                    Quantidade
+                  </p>
+                  <p class="mt-2 text-white">{{ item.quantity }}</p>
+                </div>
+                <div class="md:text-right">
+                  <p class="text-white">{{ item.subtotalLabel }}</p>
+                  <p class="mt-2 text-sm text-slate-400">{{ item.unitPriceLabel }} por unidade</p>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <aside class="border border-white/10 bg-slate-950/60 backdrop-blur-xl">
+        <header class="border-b border-white/10 px-5 py-4">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            Timeline
+          </p>
+          <h4 class="mt-3 font-['Cormorant_Garamond'] text-3xl text-white">Transicoes</h4>
+        </header>
+
+        @if (detail.transitions.length === 0) {
+          <div class="px-5 py-8 text-sm text-slate-400">Nenhuma transicao registrada ainda.</div>
+        } @else {
+          <div class="divide-y divide-white/10">
+            @for (transition of detail.transitions; track trackByTransitionId($index, transition)) {
+              <article class="px-5 py-5">
+                <div class="flex items-center gap-3">
+                  <span
+                    class="inline-flex h-10 w-10 items-center justify-center border border-cyan-300/30 bg-cyan-300/10 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em] text-cyan-100"
+                  >
+                    {{ transition.position }}
+                  </span>
+                  <div>
+                    <p
+                      class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-cyan-200/80"
+                    >
+                      {{ transition.label }}
+                    </p>
+                    <p class="mt-1 text-sm text-white">
+                      @if (transition.fromStatusLabel) {
+                        {{ transition.fromStatusLabel }} -> {{ transition.toStatusLabel }}
+                      } @else {
+                        {{ transition.toStatusLabel }}
+                      }
+                    </p>
+                  </div>
+                </div>
+                <p class="mt-3 text-sm text-slate-400">
+                  {{ transition.actorRoleLabel }} em {{ transition.createdAtLabel }}
+                </p>
+              </article>
+            }
+          </div>
+        }
+      </aside>
+    </div>
+  }
+</section>

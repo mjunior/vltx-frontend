@@ -1,4 +1,13 @@
-import { OrderActorRole, OrderAvailableActions, OrderDetail, OrderItem, OrderStatus, OrderSummary, OrderTransition } from './orders.models';
+import {
+  OrderActorRole,
+  OrderAvailableActions,
+  OrderDetail,
+  OrderItem,
+  OrderStatus,
+  OrderSummary,
+  OrderTransition,
+} from './orders.models';
+import { formatCurrencyFromCents, formatDateTime } from '../utils/formatting.utils';
 
 export type OrderStatusTone = 'success' | 'warning' | 'info' | 'danger' | 'neutral';
 
@@ -35,50 +44,58 @@ export interface OrderDetailVm {
   updatedAtLabel: string | null;
   groupMessage: string | null;
   items: Array<OrderItem & { unitPriceLabel: string; subtotalLabel: string }>;
-  transitions: Array<OrderTransition & { label: string; actorRoleLabel: string; createdAtLabel: string; toStatusLabel: string; fromStatusLabel: string | null }>;
+  transitions: Array<
+    OrderTransition & {
+      label: string;
+      actorRoleLabel: string;
+      createdAtLabel: string;
+      toStatusLabel: string;
+      fromStatusLabel: string | null;
+    }
+  >;
 }
 
 const STATUS_UI: Record<string, OrderStatusUi> = {
   paid: {
     label: 'Pago',
     tone: 'info',
-    pillClass: 'border-purple/35 bg-purple/15 text-accent'
+    pillClass: 'border-purple/35 bg-purple/15 text-accent',
   },
   in_separation: {
     label: 'Em separacao',
     tone: 'warning',
-    pillClass: 'border-amber-500/35 bg-amber-500/15 text-amber-400'
+    pillClass: 'border-amber-500/35 bg-amber-500/15 text-amber-400',
   },
   confirmed: {
     label: 'Confirmado',
     tone: 'neutral',
-    pillClass: 'border-sky-400/30 bg-sky-400/10 text-sky-300'
+    pillClass: 'border-sky-400/30 bg-sky-400/10 text-sky-300',
   },
   delivered: {
     label: 'Entregue',
     tone: 'success',
-    pillClass: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400'
+    pillClass: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
   },
   contested: {
     label: 'Contestado',
     tone: 'danger',
-    pillClass: 'border-red/40 bg-red/10 text-red-bright'
+    pillClass: 'border-red/40 bg-red/10 text-red-bright',
   },
   refunded: {
     label: 'Reembolsado',
     tone: 'danger',
-    pillClass: 'border-rose-400/35 bg-rose-400/10 text-rose-200'
+    pillClass: 'border-rose-400/35 bg-rose-400/10 text-rose-200',
   },
   cancelled: {
     label: 'Cancelado',
     tone: 'danger',
-    pillClass: 'border-red/40 bg-red/10 text-red-bright'
+    pillClass: 'border-red/40 bg-red/10 text-red-bright',
   },
   canceled: {
     label: 'Cancelado',
     tone: 'danger',
-    pillClass: 'border-red/40 bg-red/10 text-red-bright'
-  }
+    pillClass: 'border-red/40 bg-red/10 text-red-bright',
+  },
 };
 
 export function getOrderStatusUi(status: OrderStatus): OrderStatusUi {
@@ -88,31 +105,13 @@ export function getOrderStatusUi(status: OrderStatus): OrderStatusUi {
     STATUS_UI[normalizedStatus] ?? {
       label: toTitle(normalizedStatus),
       tone: 'neutral',
-      pillClass: 'border-border bg-surface text-text-secondary'
+      pillClass: 'border-border bg-surface text-text-secondary',
     }
   );
 }
 
 export function normalizeOrderStatus(status: OrderStatus): string {
   return status === 'canceled' ? 'cancelled' : status;
-}
-
-export function toCurrencyFromCents(value: number): string {
-  return `R$ ${(value / 100).toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  })}`;
-}
-
-export function formatDateTime(value?: string | null): string {
-  if (!value) {
-    return '--';
-  }
-
-  return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short'
-  }).format(new Date(value));
 }
 
 export function mapOrderToCardVm(order: OrderSummary): OrderCardVm {
@@ -133,14 +132,17 @@ export function mapOrderToCardVm(order: OrderSummary): OrderCardVm {
     actorRole: order.actor_role,
     title,
     meta: `Pedido #${shortOrderId(order.id)}${createdAtLabel !== '--' ? ` • ${createdAtLabel}` : ''}`,
-    totalLabel: toCurrencyFromCents(totalCents),
+    totalLabel: formatCurrencyFromCents(totalCents),
     statusLabel: statusUi.label,
     statusTone: statusUi.tone,
     statusPillClass: statusUi.pillClass,
     splitMessage: getCheckoutSplitMessage(order.checkout_group_id, order.orders_count),
-    ctaLabel: order.actor_role === 'seller' ? getSellerCtaLabel(order.available_actions, order.status) : 'Ver pedido',
+    ctaLabel:
+      order.actor_role === 'seller'
+        ? getSellerCtaLabel(order.available_actions, order.status)
+        : 'Ver pedido',
     route: `${routeBase}/${order.id}`,
-    createdAtLabel
+    createdAtLabel,
   };
 }
 
@@ -154,14 +156,14 @@ export function mapOrderToDetailVm(order: OrderDetail): OrderDetailVm {
     statusLabel: statusUi.label,
     statusTone: statusUi.tone,
     statusPillClass: statusUi.pillClass,
-    totalLabel: toCurrencyFromCents(getOrderTotalCents(order.items)),
+    totalLabel: formatCurrencyFromCents(getOrderTotalCents(order.items)),
     createdAtLabel: formatDateTime(order.created_at),
     updatedAtLabel: order.updated_at ? formatDateTime(order.updated_at) : null,
     groupMessage: getCheckoutSplitMessage(order.checkout_group_id, order.orders_count),
     items: order.items.map((item) => ({
       ...item,
-      unitPriceLabel: toCurrencyFromCents(item.unit_price_cents),
-      subtotalLabel: toCurrencyFromCents(item.line_subtotal_cents)
+      unitPriceLabel: formatCurrencyFromCents(item.unit_price_cents),
+      subtotalLabel: formatCurrencyFromCents(item.line_subtotal_cents),
     })),
     transitions: [...order.transitions]
       .sort((left, right) => left.position - right.position)
@@ -171,12 +173,17 @@ export function mapOrderToDetailVm(order: OrderDetail): OrderDetailVm {
         actorRoleLabel: transition.actor_role === 'seller' ? 'Seller' : 'Buyer',
         createdAtLabel: formatDateTime(transition.created_at),
         toStatusLabel: getOrderStatusUi(transition.to_status).label,
-        fromStatusLabel: transition.from_status ? getOrderStatusUi(transition.from_status).label : null
-      }))
+        fromStatusLabel: transition.from_status
+          ? getOrderStatusUi(transition.from_status).label
+          : null,
+      })),
   };
 }
 
-export function getCheckoutSplitMessage(checkoutGroupId?: string | null, ordersCount?: number | null): string | null {
+export function getCheckoutSplitMessage(
+  checkoutGroupId?: string | null,
+  ordersCount?: number | null,
+): string | null {
   if (!checkoutGroupId || !ordersCount || ordersCount <= 1) {
     return null;
   }
@@ -221,7 +228,7 @@ function getTransitionLabel(action: string): string {
     cancel: 'Pedido cancelado',
     deliver: 'Entrega confirmada pelo buyer',
     contest: 'Compra contestada',
-    approve_contest: 'Contestacao aprovada'
+    approve_contest: 'Contestacao aprovada',
   };
 
   return labels[action] ?? toTitle(action);

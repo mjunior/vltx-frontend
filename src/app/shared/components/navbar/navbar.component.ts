@@ -28,8 +28,14 @@ export class NavbarComponent {
   readonly categories = input<NavCategoryLink[]>([]);
   readonly profileLabel = input('Entrar');
   readonly isAuthenticated = this.userState.isAuthenticated;
+  readonly user = this.userState.user;
   readonly accountRoute = computed(() => (this.isAuthenticated() ? '/dashboard/home' : '/login'));
   readonly accountLabel = computed(() => (this.isAuthenticated() ? 'Profile' : this.profileLabel()));
+  readonly accountPhotoUrl = computed(() => this.user()?.photoUrl ?? null);
+  readonly accountInitial = computed(() => {
+    const email = this.user()?.email?.trim() ?? '';
+    return email.length > 0 ? email.charAt(0).toUpperCase() : 'U';
+  });
   readonly cartQuantity = this.cartState.totalQuantity;
   readonly logoutSubmitting = signal(false);
 

@@ -66,6 +66,21 @@ export class AuthSessionService {
     this.persistSession(session);
   }
 
+  updateCurrentUserProfilePhoto(photoUrl: string | null): void {
+    const session = this.sessionState();
+    if (!session) {
+      return;
+    }
+
+    this.setSession({
+      ...session,
+      user: {
+        ...session.user,
+        photoUrl
+      }
+    });
+  }
+
   clearSession(): void {
     this.sessionState.set(null);
     if (this.isBrowser()) {

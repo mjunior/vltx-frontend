@@ -35,6 +35,7 @@ export interface AuthSession {
     id: number;
     email: string;
     profileId: number;
+    photoUrl?: string | null;
   };
   accessToken: string;
   refreshToken: string;

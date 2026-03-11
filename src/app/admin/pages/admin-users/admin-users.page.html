@@ -1,0 +1,108 @@
+<section class="space-y-6">
+  <header
+    class="grid gap-4 border border-white/10 bg-slate-950/60 p-6 backdrop-blur-xl xl:grid-cols-[1.15fr_0.85fr]"
+  >
+    <div>
+      <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-cyan-200/70">
+        Users workspace
+      </p>
+      <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl font-semibold text-white">
+        Base global de usuarios.
+      </h3>
+      <p class="mt-4 max-w-3xl text-base leading-8 text-slate-300/80">
+        Triagem administrativa para contas da plataforma com leitura de status, verificacao e ultima
+        atualizacao.
+      </p>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <article class="border border-white/10 bg-white/[0.03] p-4">
+        <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+          Usuarios
+        </p>
+        <p class="mt-3 font-['Cormorant_Garamond'] text-5xl leading-none text-white">
+          {{ loading() ? '--' : users().length }}
+        </p>
+      </article>
+
+      <article class="border border-white/10 bg-white/[0.03] p-4">
+        <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+          Escopo
+        </p>
+        <p class="mt-3 text-sm leading-7 text-slate-300/80">
+          Sem filtros nesta fase. O operador pode abrir o detalhe e desativar a conta.
+        </p>
+      </article>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (_item of [1, 2, 3]; track $index) {
+        <div class="h-28 animate-pulse border border-white/10 bg-white/[0.03]"></div>
+      }
+    </div>
+  } @else if (errorMessage()) {
+    <div class="space-y-3 border border-rose-300/30 bg-rose-300/10 p-5">
+      <p class="text-sm text-rose-100">{{ errorMessage() }}</p>
+      <button
+        type="button"
+        (click)="retryLoad()"
+        class="border border-rose-300/35 bg-slate-950/50 px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-rose-100 transition hover:border-rose-200/50"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (cards().length === 0) {
+    <div class="border border-dashed border-white/15 bg-slate-950/35 p-8">
+      <p class="font-['Cormorant_Garamond'] text-3xl text-white">Nenhum usuario encontrado.</p>
+      <p class="mt-3 text-sm leading-7 text-slate-400">
+        Quando a API retornar usuarios, esta tela mostrara a base global do admin.
+      </p>
+    </div>
+  } @else {
+    <div class="space-y-3">
+      @for (user of cards(); track trackById($index, user)) {
+        <a
+          [routerLink]="user.route"
+          class="grid gap-5 border border-white/10 bg-white/[0.03] p-5 transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.05] xl:grid-cols-[minmax(0,1.3fr)_0.8fr_0.9fr_auto] xl:items-center"
+        >
+          <div class="min-w-0">
+            <p class="truncate text-xl font-semibold text-white">{{ user.email }}</p>
+            <p
+              class="mt-2 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+            >
+              User ID {{ user.id }}
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <span
+              class="border px-2.5 py-1 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em]"
+              [class]="user.activeClass"
+            >
+              {{ user.activeLabel }}
+            </span>
+            <span
+              class="border px-2.5 py-1 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em]"
+              [class]="user.verificationClass"
+            >
+              {{ user.verificationLabel }}
+            </span>
+          </div>
+
+          <div class="text-sm text-slate-300/80">
+            <p>Criado em {{ user.createdAtLabel }}</p>
+            <p class="mt-2">Atualizado em {{ user.updatedAtLabel }}</p>
+          </div>
+
+          <div
+            class="inline-flex items-center justify-center border border-white/10 bg-slate-950/70 px-4 py-3 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-cyan-100"
+          >
+            Abrir detalhe
+          </div>
+        </a>
+      }
+    </div>
+  }
+</section>

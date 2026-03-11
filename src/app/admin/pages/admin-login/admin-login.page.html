@@ -1,0 +1,127 @@
+<section
+  class="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top,#1f2937_0,#090d14_55%,#05070d_100%)] px-4 py-10 text-slate-100 md:px-6 md:py-16"
+>
+  <div class="pointer-events-none absolute inset-0">
+    <div class="absolute left-[8%] top-20 h-64 w-64 rounded-full bg-cyan-300/10 blur-3xl"></div>
+    <div class="absolute right-[10%] top-8 h-72 w-72 rounded-full bg-amber-200/10 blur-3xl"></div>
+    <div
+      class="absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.05)_1px,transparent_1px)] bg-[size:78px_78px] opacity-40"
+    ></div>
+  </div>
+
+  <div
+    class="relative mx-auto grid min-h-[calc(100vh-5rem)] w-full max-w-[1280px] gap-8 lg:grid-cols-[1.1fr_0.9fr]"
+  >
+    <div
+      class="flex flex-col justify-between border border-white/10 bg-slate-950/55 p-6 backdrop-blur-xl md:p-10"
+    >
+      <div>
+        <p class="font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.26em] text-cyan-200/80">
+          Sales cockpit
+        </p>
+        <h1
+          class="mt-5 max-w-xl font-['Cormorant_Garamond'] text-6xl font-semibold leading-[0.9] text-white md:text-7xl"
+        >
+          Cockpit de gestão comercial e operação de vendas.
+        </h1>
+        <p class="mt-6 max-w-lg text-base leading-8 text-slate-300/80">
+          Acompanhe performance, verifique cadastros, monitore filas operacionais e coordene
+          decisões do marketplace em um console dedicado.
+        </p>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-3">
+        <article class="border border-white/10 bg-white/[0.03] p-4">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            Monitoramento
+          </p>
+          <p class="mt-3 font-['Cormorant_Garamond'] text-3xl text-white">KPIs</p>
+          <p class="mt-1 text-sm text-slate-400">
+            Receita, pedidos e ritmo da operação em uma única leitura.
+          </p>
+        </article>
+        <article class="border border-white/10 bg-white/[0.03] p-4">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            Execução
+          </p>
+          <p class="mt-3 font-['Cormorant_Garamond'] text-3xl text-white">Fluxo</p>
+          <p class="mt-1 text-sm text-slate-400">
+            Triagem de cadastros, filas críticas e decisões comerciais.
+          </p>
+        </article>
+        <article class="border border-white/10 bg-white/[0.03] p-4">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            Governança
+          </p>
+          <p class="mt-3 font-['Cormorant_Garamond'] text-3xl text-white">Controle</p>
+          <p class="mt-1 text-sm text-slate-400">
+            Acompanhamento de compliance, risco e saúde da base.
+          </p>
+        </article>
+      </div>
+    </div>
+
+    <div class="flex items-center">
+      <form
+        class="w-full border border-white/10 bg-slate-950/75 p-6 backdrop-blur-xl md:p-8"
+        [formGroup]="loginForm"
+        (ngSubmit)="onLoginSubmit()"
+      >
+        <p class="font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.24em] text-slate-400">
+          Management access
+        </p>
+        <h2 class="mt-4 font-['Cormorant_Garamond'] text-5xl font-semibold text-white">
+          Entrar no cockpit
+        </h2>
+        <p class="mt-3 text-sm leading-7 text-slate-300/80">
+          Use suas credenciais internas para acessar o painel de gestão de vendas e acompanhamento
+          operacional.
+        </p>
+
+        <div class="mt-8 space-y-5">
+          <label class="block">
+            <span
+              class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-500"
+              >E-mail</span
+            >
+            <input
+              type="email"
+              formControlName="email"
+              class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.05]"
+              placeholder="admin@example.com"
+            />
+          </label>
+
+          <label class="block">
+            <span
+              class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-500"
+              >Senha</span
+            >
+            <input
+              type="password"
+              formControlName="password"
+              class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.05]"
+              placeholder="password123"
+            />
+          </label>
+        </div>
+
+        @if (loginError()) {
+          <div
+            class="mt-5 border border-amber-200/20 bg-amber-200/10 px-4 py-3 text-sm text-amber-50"
+          >
+            {{ loginError() }}
+          </div>
+        }
+
+        <button
+          type="submit"
+          [disabled]="loginSubmitting()"
+          class="mt-8 w-full border border-cyan-300/25 bg-cyan-300/12 px-4 py-4 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.24em] text-cyan-50 transition hover:border-cyan-300/40 hover:bg-cyan-300/18 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {{ loginSubmitting() ? 'Autenticando...' : 'Acessar painel de gestão' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</section>

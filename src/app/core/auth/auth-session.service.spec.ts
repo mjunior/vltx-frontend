@@ -74,4 +74,15 @@ describe('AuthSessionService', () => {
       done();
     });
   });
+
+  it('should update current user profile photo and persist session', () => {
+    service.setSessionFromAuthPayload(payload);
+
+    service.updateCurrentUserProfilePhoto('https://cdn.example.com/photo.webp');
+
+    expect(service.currentUser?.photoUrl).toBe('https://cdn.example.com/photo.webp');
+
+    const stored = localStorage.getItem('auth_session');
+    expect(stored).toContain('https://cdn.example.com/photo.webp');
+  });
 });

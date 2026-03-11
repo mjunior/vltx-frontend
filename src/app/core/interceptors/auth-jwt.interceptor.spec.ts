@@ -103,4 +103,72 @@ describe('authJwtInterceptor', () => {
 
     expect(authSessionSpy.refreshIfNeeded).toHaveBeenCalledTimes(1);
   });
+
+  it('should preserve multipart form data body when adding authorization header', async () => {
+    authSessionSpy.getAccessToken.and.returnValue('access-token');
+    authSessionSpy.hasValidRefreshToken.and.returnValue(false);
+
+    const file = new File(['abcdef'], 'avatar.png', { type: 'image/png' });
+    const formData = new FormData();
+    formData.append('photo', file, file.name);
+
+    let handledRequest: HttpRequest<unknown> | undefined;
+    const next: HttpHandlerFn = (request) => {
+      handledRequest = request;
+      return of(new HttpResponse({ status: 200 }));
+    };
+
+    await firstValueFrom(
+      TestBed.runInInjectionContext(() => authJwtInterceptor(new HttpRequest('POST', '/profile/photo', formData), next))
+    );
+
+    expect(handledRequest).toBeDefined();
+    expect(handledRequest?.headers.get('Authorization')).toBe('Bearer access-token');
+    expect(handledRequest?.body instanceof FormData).toBeTrue();
+
+    const sentBody = handledRequest?.body as FormData;
+    const sentFile = sentBody.get('photo') as File;
+    expect(sentFile).toBeTruthy();
+    expect(sentFile.name).toBe('avatar.png');
+    expect(sentFile.type).toBe('image/png');
+    expect(sentFile.size).toBe(file.size);
+  });
+
+  it('should preserve multipart body on retry after refresh', async () => {
+    authSessionSpy.getAccessToken.and.returnValues('expired-token', 'new-token');
+    authSessionSpy.hasValidRefreshToken.and.returnValue(true);
+    authSessionSpy.refreshIfNeeded.and.returnValue(of(true));
+
+    const file = new File(['abcdef'], 'avatar.webp', { type: 'image/webp' });
+    const formData = new FormData();
+    formData.append('photo', file, file.name);
+
+    const handledRequests: HttpRequest<unknown>[] = [];
+    let calls = 0;
+    const next: HttpHandlerFn = (request) => {
+      handledRequests.push(request);
+      calls += 1;
+
+      if (calls === 1) {
+        return throwError(() => new HttpErrorResponse({ status: 401 }));
+      }
+      return of(new HttpResponse({ status: 200 }));
+    };
+
+    await firstValueFrom(
+      TestBed.runInInjectionContext(() => authJwtInterceptor(new HttpRequest('POST', '/profile/photo', formData), next))
+    );
+
+    expect(handledRequests.length).toBe(2);
+    const retriedRequest = handledRequests[1] as HttpRequest<unknown>;
+    expect(retriedRequest.headers.get('Authorization')).toBe('Bearer new-token');
+    expect(retriedRequest.body instanceof FormData).toBeTrue();
+
+    const sentBody = retriedRequest.body as FormData;
+    const sentFile = sentBody.get('photo') as File;
+    expect(sentFile).toBeTruthy();
+    expect(sentFile.name).toBe('avatar.webp');
+    expect(sentFile.type).toBe('image/webp');
+    expect(sentFile.size).toBe(file.size);
+  });
 });

@@ -1,0 +1,98 @@
+<section class="space-y-6">
+  @if (loading()) {
+    <div class="grid gap-4 xl:grid-cols-4">
+      @for (_item of [1, 2, 3, 4]; track $index) {
+        <article class="h-36 animate-pulse border border-white/10 bg-slate-950/60"></article>
+      }
+    </div>
+  } @else if (errorMessage()) {
+    <div class="space-y-3 border border-rose-300/30 bg-rose-300/10 p-5">
+      <p class="text-sm text-rose-100">{{ errorMessage() }}</p>
+      <button
+        type="button"
+        (click)="retryLoad()"
+        class="border border-rose-300/35 bg-slate-950/50 px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-rose-100 transition hover:border-rose-200/50"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  } @else {
+    <div class="grid gap-4 xl:grid-cols-4">
+      @for (metric of metrics(); track metric.label) {
+        <article class="border border-white/10 bg-slate-950/60 p-5 backdrop-blur-xl">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-500">
+            {{ metric.label }}
+          </p>
+          <p
+            class="mt-4 font-['Cormorant_Garamond'] text-5xl font-semibold leading-none text-white"
+          >
+            {{ metric.value }}
+          </p>
+          <p class="mt-4 text-sm leading-6 text-slate-400">{{ metric.detail }}</p>
+        </article>
+      }
+    </div>
+  }
+
+  <div class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+    <article class="border border-white/10 bg-slate-950/60 p-6 backdrop-blur-xl">
+      <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-cyan-200/70">
+        Painel do dia
+      </p>
+      <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl font-semibold text-white">
+        Leitura rapida para decisao operacional.
+      </h3>
+      <p class="mt-4 max-w-3xl text-base leading-8 text-slate-300/80">
+        Snapshot dos ultimos 30 dias consolidando usuarios, pedidos e volume para priorizacao do
+        time.
+      </p>
+      <p class="mt-4 text-sm text-slate-400">Janela: {{ windowLabel() }}</p>
+
+      <div class="mt-8 grid gap-4 md:grid-cols-3">
+        @for (action of actions; track action.title) {
+          <a
+            [routerLink]="action.route"
+            class="group border border-white/10 bg-white/[0.03] p-5 transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.06]"
+          >
+            <p class="font-['Cormorant_Garamond'] text-3xl text-white">{{ action.title }}</p>
+            <p class="mt-3 text-sm leading-7 text-slate-400">{{ action.description }}</p>
+            <p
+              class="mt-4 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.2em] text-cyan-200/70 transition group-hover:text-cyan-100"
+            >
+              Abrir módulo
+            </p>
+          </a>
+        }
+      </div>
+    </article>
+
+    <article
+      class="border border-white/10 bg-[linear-gradient(180deg,rgba(34,211,238,0.12),rgba(15,23,42,0.75))] p-6"
+    >
+      <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-900/60">
+        Prioridades
+      </p>
+      <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl font-semibold text-white">
+        Pedidos por status
+      </h3>
+      @if (loading()) {
+        <div class="mt-5 h-28 animate-pulse border border-white/15 bg-white/[0.05]"></div>
+      } @else if (statusMetrics().length === 0) {
+        <p class="mt-5 text-sm text-slate-100/85">Sem dados de status para o periodo.</p>
+      } @else {
+        <div class="mt-5 grid grid-cols-2 gap-3 text-sm text-slate-100/85">
+          @for (status of statusMetrics(); track status.label) {
+            <div class="border border-white/15 bg-white/[0.05] px-3 py-2">
+              <p
+                class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em] text-slate-300"
+              >
+                {{ status.label }}
+              </p>
+              <p class="mt-2 text-xl text-white">{{ status.value }}</p>
+            </div>
+          }
+        </div>
+      }
+    </article>
+  </div>
+</section>

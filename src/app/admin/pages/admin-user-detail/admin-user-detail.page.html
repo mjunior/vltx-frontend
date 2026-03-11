@@ -1,0 +1,319 @@
+<section class="space-y-6">
+  @if (loading()) {
+    <div class="border border-white/10 bg-slate-950/60 p-8 text-sm text-slate-300">
+      Carregando usuario...
+    </div>
+  } @else if (notFound()) {
+    <div class="border border-white/10 bg-slate-950/60 p-8">
+      <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-rose-200/80">
+        Nao encontrado
+      </p>
+      <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl text-white">
+        Este usuario nao esta disponivel.
+      </h3>
+      <a
+        routerLink="/admin/users"
+        class="mt-6 inline-flex border border-white/10 bg-white/[0.03] px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-slate-200 transition hover:border-cyan-300/30"
+      >
+        Voltar para usuarios
+      </a>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="space-y-3 border border-rose-300/30 bg-rose-300/10 p-5">
+      <p class="text-sm text-rose-100">{{ errorMessage() }}</p>
+      <button
+        type="button"
+        (click)="retryLoad()"
+        class="border border-rose-300/35 bg-slate-950/50 px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-rose-100 transition hover:border-rose-200/50"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (userVm(); as userVm) {
+    <article class="border border-white/10 bg-slate-950/60 p-6 backdrop-blur-xl md:p-7">
+      <a
+        routerLink="/admin/users"
+        class="inline-flex border border-white/10 bg-white/[0.03] px-3 py-2 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em] text-slate-200 transition hover:border-cyan-300/30"
+      >
+        Voltar para usuarios
+      </a>
+
+      <div class="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
+        <div class="min-w-0">
+          <p
+            class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-cyan-200/70"
+          >
+            Usuario
+          </p>
+          <h3 class="mt-4 break-all font-['Cormorant_Garamond'] text-4xl font-semibold text-white">
+            {{ userVm.email }}
+          </h3>
+          <p class="mt-3 text-sm text-slate-400">ID {{ userVm.id }}</p>
+
+          <div class="mt-5 flex flex-wrap gap-2">
+            <span
+              class="border px-3 py-1 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em]"
+              [class]="userVm.activeClass"
+            >
+              {{ userVm.activeLabel }}
+            </span>
+            <span
+              class="border px-3 py-1 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em]"
+              [class]="userVm.verificationClass"
+            >
+              {{ userVm.verificationLabel }}
+            </span>
+          </div>
+        </div>
+
+        <div class="w-full border border-white/10 bg-white/[0.03] p-4 xl:w-[320px]">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            Datas
+          </p>
+          <div class="mt-4 space-y-3 text-sm text-slate-300/80">
+            <p>Criado em {{ userVm.createdAtLabel }}</p>
+            <p>Atualizado em {{ userVm.updatedAtLabel }}</p>
+          </div>
+        </div>
+      </div>
+
+      @if (updateError()) {
+        <section class="mt-6 border border-rose-300/30 bg-rose-300/10 p-4">
+          <p class="text-sm text-rose-100">{{ updateError() }}</p>
+        </section>
+      }
+      @if (updateSuccessMessage()) {
+        <section class="mt-6 border border-emerald-300/30 bg-emerald-300/10 p-4">
+          <p class="text-sm text-emerald-100">{{ updateSuccessMessage() }}</p>
+        </section>
+      }
+
+      <div class="mt-8 border-t border-white/10 pt-6">
+        <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-500">
+          Edicao administrativa
+        </p>
+
+        <form class="mt-4 grid gap-4 md:grid-cols-2" [formGroup]="userForm" (ngSubmit)="saveUser()">
+          <label class="block md:col-span-2">
+            <span
+              class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+            >
+              Email
+            </span>
+            <input
+              type="email"
+              formControlName="email"
+              class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.05]"
+            />
+          </label>
+
+          <label class="block">
+            <span
+              class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+            >
+              Status da conta
+            </span>
+            <select
+              formControlName="active"
+              class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition focus:border-cyan-300/40 focus:bg-white/[0.05]"
+            >
+              <option [ngValue]="true">Ativo</option>
+              <option [ngValue]="false">Inativo</option>
+            </select>
+          </label>
+
+          <label class="block">
+            <span
+              class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+            >
+              Verificacao
+            </span>
+            <select
+              formControlName="verification_status"
+              class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition focus:border-cyan-300/40 focus:bg-white/[0.05]"
+            >
+              <option value="unverified">Unverified</option>
+              <option value="verified">Verified</option>
+            </select>
+          </label>
+
+          <label class="block">
+            <span
+              class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+            >
+              Nome do perfil
+            </span>
+            <input
+              type="text"
+              formControlName="name"
+              class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.05]"
+            />
+          </label>
+
+          <label class="block">
+            <span
+              class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+            >
+              Endereco do perfil
+            </span>
+            <input
+              type="text"
+              formControlName="address"
+              class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.05]"
+            />
+          </label>
+
+          <div class="md:col-span-2">
+            <button
+              type="submit"
+              [disabled]="savingUser()"
+              class="border border-cyan-300/35 bg-cyan-300/10 px-5 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-cyan-100 transition hover:border-cyan-200/45 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {{ savingUser() ? 'Salvando...' : 'Salvar alteracoes' }}
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-8 border-t border-white/10 pt-6">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-500">
+            Ajuste de saldo
+          </p>
+          <p class="mt-3 text-sm text-slate-300/80">
+            Saldo atual:
+            <span class="text-white">
+              {{
+                currentBalanceCents() === null
+                  ? '--'
+                  : 'R$ ' +
+                    (currentBalanceCents()! / 100).toLocaleString('pt-BR', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })
+              }}
+            </span>
+          </p>
+
+          @if (balanceError()) {
+            <div class="mt-4 border border-rose-300/30 bg-rose-300/10 p-4">
+              <p class="text-sm text-rose-100">{{ balanceError() }}</p>
+            </div>
+          }
+          @if (balanceSuccessMessage()) {
+            <div class="mt-4 border border-emerald-300/30 bg-emerald-300/10 p-4">
+              <p class="text-sm text-emerald-100">{{ balanceSuccessMessage() }}</p>
+            </div>
+          }
+
+          <form
+            class="mt-4 grid gap-4 md:grid-cols-3"
+            [formGroup]="adjustmentForm"
+            (ngSubmit)="applyBalanceAdjustment()"
+          >
+            <label class="block">
+              <span
+                class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+              >
+                Tipo
+              </span>
+              <select
+                formControlName="transaction_type"
+                class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition focus:border-cyan-300/40 focus:bg-white/[0.05]"
+              >
+                <option value="credit">Credito</option>
+                <option value="debit">Debito</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span
+                class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+              >
+                Valor (centavos)
+              </span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                formControlName="amount_cents"
+                class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.05]"
+              />
+            </label>
+
+            <label class="block md:col-span-1">
+              <span
+                class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+              >
+                Motivo
+              </span>
+              <input
+                type="text"
+                formControlName="reason"
+                class="mt-2 w-full border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.05]"
+              />
+            </label>
+
+            <div class="md:col-span-3">
+              <button
+                type="submit"
+                [disabled]="adjustingBalance()"
+                class="border border-cyan-300/35 bg-cyan-300/10 px-5 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-cyan-100 transition hover:border-cyan-200/45 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {{ adjustingBalance() ? 'Aplicando...' : 'Aplicar ajuste' }}
+              </button>
+            </div>
+          </form>
+
+          @if (latestAdjustment(); as tx) {
+            <div class="mt-5 border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300/80">
+              <p
+                class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.18em] text-slate-500"
+              >
+                Ultimo ajuste
+              </p>
+              <p class="mt-3 text-white">Transacao {{ tx.id }}</p>
+              <p class="mt-1">
+                {{ tx.transaction_type }} de
+                {{
+                  (tx.amount_cents / 100).toLocaleString('pt-BR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
+                }}
+              </p>
+              <p class="mt-1">
+                Saldo apos:
+                {{
+                  (tx.balance_after_cents / 100).toLocaleString('pt-BR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
+                }}
+              </p>
+              <p class="mt-1">Motivo: {{ tx.metadata?.reason ?? '--' }}</p>
+            </div>
+          }
+        </div>
+
+        <div class="mt-8 border-t border-white/10 pt-6">
+          <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-500">
+            Controle de acesso
+          </p>
+          <button
+            type="button"
+            (click)="deactivateUser()"
+            [disabled]="deactivating() || !user()?.active"
+            class="mt-4 border border-rose-300/35 bg-rose-300/10 px-5 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-rose-100 transition hover:border-rose-200/45 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{
+              !user()?.active
+                ? 'Usuario ja inativo'
+                : deactivating()
+                  ? 'Desativando usuario...'
+                  : 'Desativar usuario'
+            }}
+          </button>
+        </div>
+      </div>
+    </article>
+  }
+</section>

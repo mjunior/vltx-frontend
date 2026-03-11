@@ -1,0 +1,111 @@
+<section class="space-y-6">
+  @if (loading()) {
+    <div class="border border-white/10 bg-slate-950/60 p-8 text-sm text-slate-300">
+      Carregando anuncio...
+    </div>
+  } @else if (notFound()) {
+    <div class="border border-white/10 bg-slate-950/60 p-8">
+      <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-rose-200/80">
+        Nao encontrado
+      </p>
+      <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl text-white">
+        Este anuncio nao esta disponivel.
+      </h3>
+      <a
+        routerLink="/admin/products"
+        class="mt-6 inline-flex border border-white/10 bg-white/[0.03] px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-slate-200 transition hover:border-cyan-300/30"
+      >
+        Voltar para produtos
+      </a>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="space-y-3 border border-rose-300/30 bg-rose-300/10 p-5">
+      <p class="text-sm text-rose-100">{{ errorMessage() }}</p>
+      <button
+        type="button"
+        (click)="retryLoad()"
+        class="border border-rose-300/35 bg-slate-950/50 px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-rose-100 transition hover:border-rose-200/50"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (product(); as product) {
+    <article class="border border-white/10 bg-slate-950/60 p-6 backdrop-blur-xl md:p-7">
+      <a
+        routerLink="/admin/products"
+        class="inline-flex border border-white/10 bg-white/[0.03] px-3 py-2 font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.16em] text-slate-200 transition hover:border-cyan-300/30"
+      >
+        Voltar para produtos
+      </a>
+
+      <div class="mt-6 grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+        <div>
+          <p
+            class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-cyan-200/70"
+          >
+            Anuncio
+          </p>
+          <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl font-semibold text-white">
+            {{ product.title }}
+          </h3>
+          <p class="mt-3 text-sm text-slate-400">ID {{ product.id | slice: 0 : 12 }}</p>
+          <p class="mt-4 text-base leading-8 text-slate-300/80">{{ product.description }}</p>
+        </div>
+
+        <div class="border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300/80">
+          <p>
+            Preco: <span class="text-white">{{ formatMoney(product.price) }}</span>
+          </p>
+          <p class="mt-3">
+            Estoque: <span class="text-white">{{ product.stock_quantity }}</span>
+          </p>
+          <p class="mt-3">
+            Seller: <span class="text-white">{{ product.seller_id ?? '--' }}</span>
+          </p>
+          <p class="mt-3">
+            Criado em: <span class="text-white">{{ formatDate(product.created_at) }}</span>
+          </p>
+          <p class="mt-3">
+            Atualizado em: <span class="text-white">{{ formatDate(product.updated_at) }}</span>
+          </p>
+          <p class="mt-3">
+            Estado:
+            <span class="text-white">
+              {{
+                product.deleted_at ? 'Removido globalmente' : product.active ? 'Ativo' : 'Inativo'
+              }}
+            </span>
+          </p>
+          @if (product.deleted_at) {
+            <p class="mt-3">
+              Removido em: <span class="text-white">{{ formatDate(product.deleted_at) }}</span>
+            </p>
+          }
+        </div>
+      </div>
+
+      @if (mutationError()) {
+        <section class="mt-6 border border-rose-300/30 bg-rose-300/10 p-4">
+          <p class="text-sm text-rose-100">{{ mutationError() }}</p>
+        </section>
+      }
+
+      <div class="mt-8 border-t border-white/10 pt-6">
+        <button
+          type="button"
+          (click)="softDeleteProduct()"
+          [disabled]="deleting() || !!product.deleted_at"
+          class="border border-rose-300/35 bg-rose-300/10 px-5 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.18em] text-rose-100 transition hover:border-rose-200/45 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {{
+            product.deleted_at
+              ? 'Anuncio ja removido'
+              : deleting()
+                ? 'Removendo anuncio...'
+                : 'Soft delete'
+          }}
+        </button>
+      </div>
+    </article>
+  }
+</section>

@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -14,7 +14,16 @@ describe('NavbarComponent', () => {
   let cartStateSpy: jasmine.SpyObj<CartStateService>;
   let cartFacadeSpy: jasmine.SpyObj<CartFacadeService>;
   let authSessionSpy: jasmine.SpyObj<AuthSessionService>;
+  let userStateStub: { isAuthenticated: () => boolean; user: () => ProfileUser | null };
+  let userSignal: WritableSignal<ProfileUser>;
   let router: Router;
+
+  type ProfileUser = {
+    id: number;
+    email: string;
+    profileId: number;
+    photoUrl: string | null;
+  };
 
   beforeEach(async () => {
     cartStateSpy = jasmine.createSpyObj<CartStateService>('CartStateService', ['toggleDrawer'], {
@@ -23,6 +32,17 @@ describe('NavbarComponent', () => {
     cartFacadeSpy = jasmine.createSpyObj<CartFacadeService>('CartFacadeService', ['toggleDrawer']);
     authSessionSpy = jasmine.createSpyObj<AuthSessionService>('AuthSessionService', ['logout']);
     authSessionSpy.logout.and.returnValue(of(void 0));
+    const isAuthenticated = signal(true);
+    userSignal = signal({
+      id: 1,
+      email: 'seller@example.com',
+      profileId: 10,
+      photoUrl: null
+    });
+    userStateStub = {
+      isAuthenticated: isAuthenticated.asReadonly(),
+      user: userSignal.asReadonly()
+    };
 
     await TestBed.configureTestingModule({
       imports: [NavbarComponent],
@@ -31,7 +51,7 @@ describe('NavbarComponent', () => {
         { provide: CartStateService, useValue: cartStateSpy },
         { provide: CartFacadeService, useValue: cartFacadeSpy },
         { provide: AuthSessionService, useValue: authSessionSpy },
-        { provide: UserStateService, useValue: { isAuthenticated: signal(true).asReadonly() } }
+        { provide: UserStateService, useValue: userStateStub }
       ]
     }).compileComponents();
 
@@ -60,5 +80,28 @@ describe('NavbarComponent', () => {
 
     expect(authSessionSpy.logout).toHaveBeenCalled();
     expect(navigateSpy).toHaveBeenCalledWith('/login');
+  });
+
+  it('should render fallback initial when there is no profile photo', () => {
+    const native = fixture.nativeElement as HTMLElement;
+
+    const fallback = native.querySelector('a[href="/dashboard/home"] span.h-7.w-7');
+    expect(fallback?.textContent?.trim()).toBe('S');
+  });
+
+  it('should render profile image when photo url exists', () => {
+    userSignal.set({
+      id: 1,
+      email: 'seller@example.com',
+      profileId: 10,
+      photoUrl: 'https://cdn.example.com/avatar.jpg'
+    });
+    fixture.detectChanges();
+
+    const native = fixture.nativeElement as HTMLElement;
+    const image = native.querySelector('a[href="/dashboard/home"] img') as HTMLImageElement | null;
+
+    expect(image).not.toBeNull();
+    expect(image?.src).toContain('https://cdn.example.com/avatar.jpg');
   });
 });

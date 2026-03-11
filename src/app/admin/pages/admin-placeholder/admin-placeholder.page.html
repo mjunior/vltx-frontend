@@ -1,0 +1,35 @@
+<section class="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+  <article class="border border-white/10 bg-slate-950/60 p-6 backdrop-blur-xl">
+    <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-cyan-200/70">
+      {{ eyebrow }}
+    </p>
+    <h3 class="mt-4 font-['Cormorant_Garamond'] text-4xl font-semibold text-white">{{ title }}</h3>
+    <p class="mt-4 max-w-2xl text-base leading-8 text-slate-300/80">{{ description }}</p>
+
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a
+        routerLink="/admin/overview"
+        class="border border-white/10 bg-white/[0.03] px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.2em] text-slate-100 transition hover:border-cyan-300/30"
+      >
+        Voltar ao overview
+      </a>
+      <a
+        routerLink="/admin/verifications"
+        class="border border-cyan-300/25 bg-cyan-300/12 px-4 py-3 font-['IBM_Plex_Mono'] text-[11px] uppercase tracking-[0.2em] text-cyan-50 transition hover:border-cyan-300/40"
+      >
+        Ir para verifications
+      </a>
+    </div>
+  </article>
+
+  <article class="border border-white/10 bg-white/[0.03] p-6">
+    <p class="font-['IBM_Plex_Mono'] text-[10px] uppercase tracking-[0.22em] text-slate-500">
+      Next phase
+    </p>
+    <ul class="mt-5 space-y-4 text-sm leading-7 text-slate-400">
+      <li>Conectar APIs administrativas específicas do módulo.</li>
+      <li>Adicionar estados de loading, empty state e auditoria operacional.</li>
+      <li>Expandir permissões e perfis de operador quando o backend expor o contrato.</li>
+    </ul>
+  </article>
+</section>
