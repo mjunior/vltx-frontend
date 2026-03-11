@@ -12,7 +12,7 @@ describe('LoginPageComponent', () => {
   let authSessionSpy: jasmine.SpyObj<AuthSessionService>;
   let routerSpy: jasmine.SpyObj<Router>;
 
-  async function setup(returnUrl?: string): Promise<void> {
+  async function setup(returnUrl?: string, passwordReset?: string): Promise<void> {
     authApiSpy = jasmine.createSpyObj<AuthApiService>('AuthApiService', ['login', 'signup']);
     authSessionSpy = jasmine.createSpyObj<AuthSessionService>('AuthSessionService', ['setSessionFromAuthPayload']);
     routerSpy = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
@@ -25,7 +25,14 @@ describe('LoginPageComponent', () => {
         { provide: Router, useValue: routerSpy },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap(returnUrl ? { returnUrl } : {}) } }
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({
+                ...(returnUrl ? { returnUrl } : {}),
+                ...(passwordReset ? { passwordReset } : {})
+              })
+            }
+          }
         }
       ]
     }).compileComponents();
@@ -96,5 +103,12 @@ describe('LoginPageComponent', () => {
     component.onLoginSubmit();
 
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/product/uuid-1');
+  });
+
+  it('should show success banner when redirected from password reset flow', async () => {
+    TestBed.resetTestingModule();
+    await setup(undefined, 'success');
+
+    expect(component.passwordResetSuccess()).toBeTrue();
   });
 });

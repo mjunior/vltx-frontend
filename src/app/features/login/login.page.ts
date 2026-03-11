@@ -24,6 +24,7 @@ export class LoginPageComponent {
   readonly registerSubmitting = signal(false);
   readonly loginError = signal<string | null>(null);
   readonly registerError = signal<string | null>(null);
+  readonly passwordResetSuccess = signal(this.route.snapshot.queryParamMap.get('passwordReset') === 'success');
 
   readonly loginForm = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],

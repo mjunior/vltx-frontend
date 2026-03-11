@@ -7,6 +7,8 @@ import { ProfilePageComponent } from './features/profile/profile.page';
 import { ProductDetailPageComponent } from './features/product-detail/product-detail.page';
 import { DashboardOrdersPageComponent } from './features/dashboard-orders/dashboard-orders.page';
 import { OrderDetailPageComponent } from './features/order-detail/order-detail.page';
+import { ResetConfirmationPageComponent } from './features/reset-confirmation/reset-confirmation.page';
+import { ResetPasswordPageComponent } from './features/reset-password/reset-password.page';
 
 describe('App routes', () => {
   beforeEach(async () => {
@@ -96,5 +98,27 @@ describe('App routes', () => {
 
     const loadedComponent = await salesDetailRoute?.loadComponent?.();
     expect(loadedComponent).toBe(OrderDetailPageComponent);
+  });
+
+  it('should configure /reset-password route without login redirect guard', async () => {
+    const resetPasswordRoute = routes.find((route) => route.path === 'reset-password');
+
+    expect(resetPasswordRoute).toBeDefined();
+    expect(resetPasswordRoute?.canActivate).toBeUndefined();
+    expect(resetPasswordRoute?.loadComponent).toBeDefined();
+
+    const loadedComponent = await resetPasswordRoute?.loadComponent?.();
+    expect(loadedComponent).toBe(ResetPasswordPageComponent);
+  });
+
+  it('should configure /reset-confirmation route without login redirect guard', async () => {
+    const resetConfirmationRoute = routes.find((route) => route.path === 'reset-confirmation');
+
+    expect(resetConfirmationRoute).toBeDefined();
+    expect(resetConfirmationRoute?.canActivate).toBeUndefined();
+    expect(resetConfirmationRoute?.loadComponent).toBeDefined();
+
+    const loadedComponent = await resetConfirmationRoute?.loadComponent?.();
+    expect(loadedComponent).toBe(ResetConfirmationPageComponent);
   });
 });

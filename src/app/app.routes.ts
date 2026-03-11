@@ -145,6 +145,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPageComponent),
   },
   {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('./features/reset-password/reset-password.page').then(
+        (m) => m.ResetPasswordPageComponent,
+      ),
+  },
+  {
+    path: 'reset-confirmation',
+    loadComponent: () =>
+      import('./features/reset-confirmation/reset-confirmation.page').then(
+        (m) => m.ResetConfirmationPageComponent,
+      ),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

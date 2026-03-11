@@ -48,6 +48,12 @@
     </aside>
 
     <section class="bg-deep p-8 md:p-12">
+      @if (passwordResetSuccess()) {
+        <p class="mb-5 border border-purple/35 bg-purple/10 px-3 py-2 text-sm text-accent">
+          Senha alterada com sucesso. Faça login com a nova senha.
+        </p>
+      }
+
       <div class="mb-8 flex border-b border-border">
         <button
           type="button"
@@ -97,7 +103,7 @@
 
           <div class="flex items-center justify-between">
             <label class="flex items-center gap-2 text-sm text-text-secondary"><input type="checkbox" class="accent-purple" />Lembrar de mim</label>
-            <a href="#" class="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-accent">Esqueci minha senha</a>
+            <a routerLink="/reset-password" class="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-accent">Esqueci minha senha</a>
           </div>
 
           <button

@@ -30,6 +30,16 @@ export interface RefreshRequest {
   refresh_token: string;
 }
 
+export interface PasswordResetRequest {
+  email: string;
+}
+
+export interface PasswordResetConfirmRequest {
+  token: string;
+  password: string;
+  password_confirmation: string;
+}
+
 export interface AuthSession {
   user: {
     id: number;
