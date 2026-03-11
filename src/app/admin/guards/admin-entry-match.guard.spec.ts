@@ -51,6 +51,23 @@ describe('adminEntryCanMatch', () => {
     expect(routerSpy.createUrlTree).not.toHaveBeenCalled();
   });
 
+  it('always matches for /admin/login when segments include admin prefix', async () => {
+    adminSessionSpy.hasValidAccessToken.and.returnValue(false);
+    adminSessionSpy.hasValidRefreshToken.and.returnValue(false);
+
+    const result = await resolveCanMatchResult(
+      TestBed.runInInjectionContext(() =>
+        adminEntryCanMatch(
+          {} as never,
+          [new UrlSegment('admin', {}), new UrlSegment('login', {})],
+        ),
+      ),
+    );
+
+    expect(result).toBeTrue();
+    expect(routerSpy.createUrlTree).not.toHaveBeenCalled();
+  });
+
   it('redirects to admin login when unauthenticated', async () => {
     adminSessionSpy.hasValidAccessToken.and.returnValue(false);
     adminSessionSpy.hasValidRefreshToken.and.returnValue(false);

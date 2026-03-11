@@ -28,7 +28,13 @@ function handleAdminMatch(url: string): Observable<boolean | UrlTree> {
 }
 
 export const adminEntryCanMatch: CanMatchFn = (_route, segments) => {
-  const requestedPath = segments.map((segment) => segment.path).join('/');
+  const fullRequestedPath = segments.map((segment) => segment.path).join('/');
+  const requestedPath = fullRequestedPath.startsWith('admin/')
+    ? fullRequestedPath.slice('admin/'.length)
+    : fullRequestedPath === 'admin'
+      ? ''
+      : fullRequestedPath;
+
   if (requestedPath === 'login') {
     return true;
   }
