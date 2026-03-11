@@ -5,24 +5,24 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { createProxyMiddleware } from 'http-proxy-middleware';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+const apiBaseUrl =
+  process.env['API_BASE_URL'] || 'https://rails-api-production-24f2.up.railway.app';
 
-/**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
- */
+app.use(
+  '/api',
+  createProxyMiddleware({
+    target: apiBaseUrl,
+    changeOrigin: true,
+    pathRewrite: { '^/api': '' },
+  }),
+);
 
 /**
  * Serve static files from /browser
