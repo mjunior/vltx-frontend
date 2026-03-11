@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authChildGuard, authGuard } from './core/guards/auth.guard';
 import { loginRedirectGuard } from './core/guards/login-redirect.guard';
+import { adminEntryCanMatch } from './admin/guards/admin-entry-match.guard';
 
 const dashboardChildren: Routes = [
   {
@@ -104,6 +105,7 @@ const dashboardChildren: Routes = [
 export const routes: Routes = [
   {
     path: 'admin',
+    canMatch: [adminEntryCanMatch],
     loadChildren: () => import('./admin/admin.routes').then((m) => m.adminRoutes),
   },
   {

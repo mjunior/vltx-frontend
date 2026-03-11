@@ -57,6 +57,14 @@ describe('App routes', () => {
     expect(loadedComponent).toBe(ProductDetailPageComponent);
   });
 
+  it('should configure /admin with canMatch before lazy loading', () => {
+    const adminRoute = routes.find((route) => route.path === 'admin');
+
+    expect(adminRoute).toBeDefined();
+    expect(adminRoute?.canMatch?.length).toBeGreaterThan(0);
+    expect(adminRoute?.loadChildren).toBeDefined();
+  });
+
   it('should configure buyer orders route with buyer role metadata', async () => {
     const dashboardRoute = routes.find((route) => route.path === 'dashboard');
     const ordersRoute = dashboardRoute?.children?.find((route) => route.path === 'orders');

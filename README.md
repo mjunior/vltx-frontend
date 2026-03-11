@@ -57,3 +57,32 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+## Security Notes
+
+- Client-side route guards are UX controls and must not be treated as backend authorization.
+- This app configures security headers in SSR with `helmet` and starts CSP in `report-only` mode.
+- Production builds use `sourceMap: false`.
+
+## Block Source Maps in Edge/Proxy
+
+Even with production source maps disabled, enforce a deny rule at CDN/reverse proxy:
+
+```nginx
+location ~* \.map$ {
+  return 404;
+}
+```
+
+Cloudflare example (WAF custom rule):
+- Expression: `http.request.uri.path matches ".*\\.map$"`
+- Action: `Block`
+
+## CI Security Gate
+
+Run production dependency audit in CI:
+
+```bash
+npm ci
+npm audit --omit=dev
+```
